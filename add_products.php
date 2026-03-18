@@ -37,7 +37,7 @@ if(isset($_POST['add_product'])){
             $target_file = $target_dir . $image_name;
 
             if (move_uploaded_file($_FILES['image']['tmp_name'], $target_file)) {
-                $sql = "INSERT INTO products (product_name, product_slug, price, description, image) VALUES ('$product_name', '$product_slug', '$price', '$description', '$image_name')";
+                $sql = "INSERT INTO products (product_name, slug, price, description, image) VALUES ('$product_name', '$product_slug', '$price', '$description', '$image_name')";
                 if (mysqli_query($conn, $sql)) {
                     $message = "Product added successfully.";
                     $messagetype = "success";
@@ -72,7 +72,10 @@ if(isset($_POST['add_product'])){
             <?php include 'frontend/navbar_admin.php'; ?>
         </div>
         <div class="w-4/5 mt-2">
-            <h1 class="text-2xl font-bold">Product management</h1>
+            <div class="flex items-center justify-between">
+                <h1 class="text-2xl font-bold">Product management</h1>
+                <a href="manage_products.php" class="bg-blue-500 text-white px-3 py-1 rounded-md">Manage Products</a>
+            </div>
             <p>Welcome to the product management page. Here you can  view, add, edit, and delete products.</p>
            
             <?php if (!empty($message)) { ?>

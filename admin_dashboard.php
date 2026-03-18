@@ -15,6 +15,34 @@ $message = '';
 $messagetype = 'error';
 
 $result = mysqli_query($conn, "SELECT id, CONCAT(first_name, ' ', last_name) AS full_name, email, role, status FROM users");
+
+mysqli_query($conn, "CREATE TABLE IF NOT EXISTS orders (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    product_id INT NOT NULL,
+    quantity INT NOT NULL DEFAULT 1,
+    unit_price DECIMAL(10,2) NOT NULL,
+    total_price DECIMAL(10,2) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)");
+
+$orders_result = mysqli_query($conn, "
+    SELECT 
+        o.id AS order_id,
+        p.product_name,
+        p.image,
+        o.unit_price,
+        o.quantity,
+        o.total_price,
+        u.id AS user_id,
+        CONCAT(u.first_name, ' ', u.last_name) AS person_name,
+        u.email,
+        u.phone
+    FROM orders o
+    INNER JOIN products p ON p.id = o.product_id
+    INNER JOIN users u ON u.id = o.user_id
+    ORDER BY o.id DESC
+");
 ?>
 
 <!DOCTYPE html>
@@ -31,42 +59,44 @@ $result = mysqli_query($conn, "SELECT id, CONCAT(first_name, ' ', last_name) AS 
             <?php include 'frontend/navbar_admin.php'; ?>
         </div>
        <div class="w-4/5 mt-2">
-            <h1 class="text-2xl font-bold">Admin Dashboard</h1>
-            <p>Welcome to the admin dashboard. Here you can manage users and content.</p>
-            <?php if ($message !== '') { ?>
-                <div class="mt-3 mb-3 p-2 rounded-md <?php echo $messagetype === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'; ?>">
-                    <?php echo $message; ?>
-                </div>
-            <?php } ?>
-            <!-- Look order -->
-             <div class="mt-6 overflow-x-auto">
-             <table class="min-w-full bg-white border border-gray-300">
-                <thead>
-                    <tr class="bg-gray-200">
-                        <th class="text-left p-3 border border-gray-300">User ID</th>
-                        <th class="text-left p-3 border border-gray-300">Full Name</th>
-                        <th class="text-left p-3 border border-gray-300">Email</th>
-                        <th class="text-left p-3 border border-gray-300">Role</th>
-                        <th class="text-left p-3 border border-gray-300">Status</th>
-                                     </tr>
-                </thead>
-                <tbody>
-                    <!-- User rows will be populated dynamically -->    
-                    <?php
-                     while($row = mysqli_fetch_assoc($result)) { ?>
-                     
-                        <tr class="hover:bg-gray-50">
-                            <td class="p-3 border border-gray-300"><?php echo $row['id']; ?></td>
-                            <td class="p-3 border border-gray-300"><?php echo $row['full_name']; ?></td>
-                            <td class="p-3 border border-gray-300"><?php echo $row['email']; ?></td>
-                            <td class="p-3 border border-gray-300"><?php echo $row['role']; ?></td>
-                            <td class="p-3 border border-gray-300"><?php echo $row['status']; ?></td>
-                           
-    
+            <div class="mt-8 overflow-x-auto">
+                <h2 class="text-xl font-bold mb-3">Ordered Products</h2>
+                <table class="min-w-full bg-white border border-gray-300">
+                    <thead>
+                        <tr class="bg-gray-200">
+                            <th class="text-left p-3 border border-gray-300">Order ID</th>
+                            <th class="text-left p-3 border border-gray-300">Product Name</th>
+                            <th class="text-left p-3 border border-gray-300">Product Price</th>
+                            <th class="text-left p-3 border border-gray-300">Product Image</th>
+                             <th class="text-left p-3 border border-gray-300">Person Name</th>
+                            <th class="text-left p-3 border border-gray-300">Person ID</th>
+                            <th class="text-left p-3 border border-gray-300">Person Email</th>
+                            <th class="text-left p-3 border border-gray-300">Person Phone</th>
                         </tr>
-                    <?php } ?>
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        <?php if ($orders_result && mysqli_num_rows($orders_result) > 0) { ?>
+                            <?php while ($order = mysqli_fetch_assoc($orders_result)) { ?>
+                                <tr class="hover:bg-gray-50">
+                                    <td class="p-3 border border-gray-300"><?php echo $order['order_id']; ?></td>
+                                    <td class="p-3 border border-gray-300"><?php echo htmlspecialchars($order['product_name']); ?></td>
+                                    <td class="p-3 border border-gray-300">Rs.<?php echo number_format($order['unit_price'], 2); ?></td>
+                                    <td class="p-3 border border-gray-300">
+                                        <img src="upload/product/<?php echo $order['image']; ?>" alt="<?php echo htmlspecialchars($order['product_name']); ?>" class="w-14 h-14 object-cover rounded-md">
+                                    </td>
+                                    <td class="p-3 border border-gray-300"><?php echo htmlspecialchars($order['person_name']); ?></td>
+                                    <td class="p-3 border border-gray-300"><?php echo $order['user_id']; ?></td>
+                                    <td class="p-3 border border-gray-300"><?php echo htmlspecialchars($order['email']); ?></td>
+                                    <td class="p-3 border border-gray-300"><?php echo htmlspecialchars($order['phone']); ?></td>
+                                </tr>
+                            <?php } ?>
+                        <?php } else { ?>
+                            <tr>
+                                <td colspan="8" class="p-3 border border-gray-300 text-center text-gray-500">No orders yet.</td>
+                            </tr>
+                        <?php } ?>
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
