@@ -31,8 +31,8 @@ $result = mysqli_query($conn, "SELECT id, CONCAT(first_name, ' ', last_name) AS 
             <?php include 'frontend/navbar_admin.php'; ?>
         </div>
         <div class="w-4/5 mt-2">
-            <h1 class="text-2xl font-bold">Admin Dashboard</h1>
-            <p>Welcome to the admin dashboard. Here you can manage users and content.</p>
+            <h1 class="text-2xl font-bold">Manage Users</h1>
+            <p>Welcome to the user management page. Here you can view, edit, and delete user accounts.</p>
             <?php if ($message !== '') { ?>
                 <div class="mt-3 mb-3 p-2 rounded-md <?php echo $messagetype === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'; ?>">
                     <?php echo $message; ?>
@@ -76,4 +76,3 @@ $result = mysqli_query($conn, "SELECT id, CONCAT(first_name, ' ', last_name) AS 
     </div>
 </body>
 </html>
-<?php mysqli_close($conn); ?>
