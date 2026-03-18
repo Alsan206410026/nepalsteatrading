@@ -27,7 +27,7 @@ $result = mysqli_query($conn, "SELECT id, CONCAT(first_name, ' ', last_name) AS 
 </head>
 <body class="bg-gray-100 min-h-screen">
     <div class="w-full p-6 flex items-start gap-6">
-        <div class="w-1/5 h-screen bg-gray-300 p-4 rounded-md">
+          <div class="w-1/5 h-screen bg-blue-900 p-4 rounded-md">
             <?php include 'frontend/navbar_admin.php'; ?>
         </div>
        <div class="w-4/5 mt-2">
