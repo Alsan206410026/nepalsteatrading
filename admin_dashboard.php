@@ -30,7 +30,7 @@ $result = mysqli_query($conn, "SELECT id, CONCAT(first_name, ' ', last_name) AS 
         <div class="w-1/5 h-screen bg-gray-300 p-4 rounded-md">
             <?php include 'frontend/navbar_admin.php'; ?>
         </div>
-        <div class="w-4/5 mt-2">
+       <div class="w-4/5 mt-2">
             <h1 class="text-2xl font-bold">Admin Dashboard</h1>
             <p>Welcome to the admin dashboard. Here you can manage users and content.</p>
             <?php if ($message !== '') { ?>
@@ -48,8 +48,7 @@ $result = mysqli_query($conn, "SELECT id, CONCAT(first_name, ' ', last_name) AS 
                         <th class="text-left p-3 border border-gray-300">Email</th>
                         <th class="text-left p-3 border border-gray-300">Role</th>
                         <th class="text-left p-3 border border-gray-300">Status</th>
-                        
-                      </tr>
+                                     </tr>
                 </thead>
                 <tbody>
                     <!-- User rows will be populated dynamically -->    
