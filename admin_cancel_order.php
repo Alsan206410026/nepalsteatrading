@@ -21,12 +21,9 @@ if ($order_id <= 0) {
 }
 
 // Fetch order details
-$order_stmt = mysqli_prepare($conn, "SELECT user_id, is_delivered FROM orders WHERE id = ?");
-mysqli_stmt_bind_param($order_stmt, 'i', $order_id);
-mysqli_stmt_execute($order_stmt);
-$order_result = mysqli_stmt_get_result($order_stmt);
-$order = mysqli_fetch_assoc($order_result);
-mysqli_stmt_close($order_stmt);
+$order_id_safe = (int)$order_id;
+$order_result = mysqli_query($conn, "SELECT user_id, is_delivered FROM orders WHERE id = {$order_id_safe}");
+$order = $order_result ? mysqli_fetch_assoc($order_result) : null;
 
 if (!$order) {
     header("Location: admin_dashboard.php?cancel_status=notfound");

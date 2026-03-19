@@ -11,14 +11,10 @@ if (empty($search_query)) {
 }
 
 // Search products by name
-$sql = "SELECT id, image, product_name, price, price_unit, custom_unit, stock, description FROM products WHERE product_name LIKE ? ORDER BY product_name ASC";
-$stmt = mysqli_prepare($conn, $sql);
-$search_param = '%' . $search_query . '%';
-mysqli_stmt_bind_param($stmt, 's', $search_param);
-mysqli_stmt_execute($stmt);
-$result = mysqli_stmt_get_result($stmt);
-$products = mysqli_fetch_all($result, MYSQLI_ASSOC);
-mysqli_stmt_close($stmt);
+$search_query_safe = mysqli_real_escape_string($conn, $search_query);
+$sql = "SELECT id, image, product_name, price, price_unit, custom_unit, stock, description FROM products WHERE product_name LIKE '%{$search_query_safe}%' ORDER BY product_name ASC";
+$result = mysqli_query($conn, $sql);
+$products = $result ? mysqli_fetch_all($result, MYSQLI_ASSOC) : [];
 
 $is_logged_in = isset($_SESSION['is_logged_in']) && $_SESSION['is_logged_in'] === true;
 $current_user_id = isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : 0;

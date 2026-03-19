@@ -92,12 +92,8 @@ if ($is_cart_order) {
         exit;
     }
 
-    $stmt = mysqli_prepare($conn, "SELECT id, product_name, price, price_unit, custom_unit, stock FROM products WHERE id = ?");
-    mysqli_stmt_bind_param($stmt, 'i', $product_id);
-    mysqli_stmt_execute($stmt);
-    $result = mysqli_stmt_get_result($stmt);
-    $product = mysqli_fetch_assoc($result);
-    mysqli_stmt_close($stmt);
+    $result = mysqli_query($conn, "SELECT id, product_name, price, price_unit, custom_unit, stock FROM products WHERE id = {$product_id}");
+    $product = $result ? mysqli_fetch_assoc($result) : null;
 
     if (!$product) {
         header("Location: view_products.php");
@@ -132,37 +128,29 @@ if (isset($_POST['confirm'])) {
     }
 
     if ($_POST['confirm'] === 'yes') {
-        $insert_stmt = mysqli_prepare($conn, "INSERT INTO orders (user_id, product_id, quantity, unit_price, total_price) VALUES (?, ?, ?, ?, ?)");
+        $all_ok = true;
+        foreach ($summary_items as $item) {
+            $pid = (int)$item['id'];
+            $qty = (int)$item['qty'];
+            $unit_price = (float)$item['price'];
+            $total_price = (float)$item['line_total'];
 
-        if (!$insert_stmt) {
-            $message = "Unable to place order right now.";
-            $messagetype = "error";
+            $insert_query = "INSERT INTO orders (user_id, product_id, quantity, unit_price, total_price) VALUES ({$user_id}, {$pid}, {$qty}, {$unit_price}, {$total_price})";
+            if (!mysqli_query($conn, $insert_query)) {
+                $all_ok = false;
+                break;
+            }
+        }
+
+        if ($all_ok) {
+            if ($is_cart_order) {
+                $_SESSION['cart'] = [];
+            }
+            $message = "Order placed successfully.";
+            $messagetype = "success";
         } else {
-            $all_ok = true;
-            foreach ($summary_items as $item) {
-                $pid = (int)$item['id'];
-                $qty = (int)$item['qty'];
-                $unit_price = (float)$item['price'];
-                $total_price = (float)$item['line_total'];
-
-                mysqli_stmt_bind_param($insert_stmt, 'iiidd', $user_id, $pid, $qty, $unit_price, $total_price);
-                if (!mysqli_stmt_execute($insert_stmt)) {
-                    $all_ok = false;
-                    break;
-                }
-            }
-            mysqli_stmt_close($insert_stmt);
-
-            if ($all_ok) {
-                if ($is_cart_order) {
-                    $_SESSION['cart'] = [];
-                }
-                $message = "Order placed successfully.";
-                $messagetype = "success";
-            } else {
-                $message = "Some items could not be ordered. Please try again.";
-                $messagetype = "error";
-            }
+            $message = "Some items could not be ordered. Please try again.";
+            $messagetype = "error";
         }
     }
 }

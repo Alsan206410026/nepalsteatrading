@@ -51,17 +51,13 @@ if ($order_id <= 0) {
     exit;
 }
 
-$check_stmt = mysqli_prepare($conn, "SELECT id, is_delivered FROM orders WHERE id = ? AND user_id = ?");
-if (!$check_stmt) {
+$check_result = mysqli_query($conn, "SELECT id, is_delivered FROM orders WHERE id = {$order_id} AND user_id = {$user_id}");
+$order = $check_result ? mysqli_fetch_assoc($check_result) : null;
+
+if ($check_result === false) {
     header("Location: view_orders.php?cancel_status=error");
     exit;
 }
-
-mysqli_stmt_bind_param($check_stmt, 'ii', $order_id, $user_id);
-mysqli_stmt_execute($check_stmt);
-$check_result = mysqli_stmt_get_result($check_stmt);
-$order = mysqli_fetch_assoc($check_result);
-mysqli_stmt_close($check_stmt);
 
 if (!$order) {
     header("Location: view_orders.php?cancel_status=notfound");
@@ -73,22 +69,9 @@ if ((int)$order['is_delivered'] === 1) {
     exit;
 }
 
-$notif_stmt = mysqli_prepare($conn, "DELETE FROM order_notifications WHERE order_id = ? AND user_id = ?");
-if ($notif_stmt) {
-    mysqli_stmt_bind_param($notif_stmt, 'ii', $order_id, $user_id);
-    mysqli_stmt_execute($notif_stmt);
-    mysqli_stmt_close($notif_stmt);
-}
+mysqli_query($conn, "DELETE FROM order_notifications WHERE order_id = {$order_id} AND user_id = {$user_id}");
 
-$delete_stmt = mysqli_prepare($conn, "DELETE FROM orders WHERE id = ? AND user_id = ? AND is_delivered = 0");
-if (!$delete_stmt) {
-    header("Location: view_orders.php?cancel_status=error");
-    exit;
-}
-
-mysqli_stmt_bind_param($delete_stmt, 'ii', $order_id, $user_id);
-$deleted = mysqli_stmt_execute($delete_stmt);
-mysqli_stmt_close($delete_stmt);
+$deleted = mysqli_query($conn, "DELETE FROM orders WHERE id = {$order_id} AND user_id = {$user_id} AND is_delivered = 0");
 
 if ($deleted) {
     header("Location: view_orders.php?cancel_status=success");

@@ -54,12 +54,8 @@ if (isset($_GET['add_to_cart'])) {
     $product_id = decodeProductToken($_GET['add_to_cart'], $user_id);
     if ($product_id > 0) {
         // Check if product is in stock
-        $stock_check = mysqli_prepare($conn, "SELECT stock FROM products WHERE id = ?");
-        mysqli_stmt_bind_param($stock_check, 'i', $product_id);
-        mysqli_stmt_execute($stock_check);
-        $stock_result = mysqli_stmt_get_result($stock_check);
-        $stock_data = mysqli_fetch_assoc($stock_result);
-        mysqli_stmt_close($stock_check);
+        $stock_result = mysqli_query($conn, "SELECT stock FROM products WHERE id = {$product_id}");
+        $stock_data = $stock_result ? mysqli_fetch_assoc($stock_result) : null;
 
         if ($stock_data && (int)$stock_data['stock'] > 0) {
             if (isset($_SESSION['cart'][$product_id])) {

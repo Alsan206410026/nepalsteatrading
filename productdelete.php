@@ -23,17 +23,13 @@ if ($order_id <= 0) {
     exit;
 }
 
-$check_stmt = mysqli_prepare($conn, "SELECT id, is_delivered, cancel_reason FROM orders WHERE id = ?");
-if (!$check_stmt) {
+$check_result = mysqli_query($conn, "SELECT id, is_delivered, cancel_reason FROM orders WHERE id = {$order_id}");
+$order = $check_result ? mysqli_fetch_assoc($check_result) : null;
+
+if ($check_result === false) {
     header("Location: admin_dashboard.php?delete_status=error");
     exit;
 }
-
-mysqli_stmt_bind_param($check_stmt, 'i', $order_id);
-mysqli_stmt_execute($check_stmt);
-$check_result = mysqli_stmt_get_result($check_stmt);
-$order = mysqli_fetch_assoc($check_result);
-mysqli_stmt_close($check_stmt);
 
 if (!$order) {
     header("Location: admin_dashboard.php?delete_status=notfound");
@@ -49,23 +45,10 @@ if (!$is_delivered && !$is_cancelled) {
     exit;
 }
 
-$notif_stmt = mysqli_prepare($conn, "DELETE FROM order_notifications WHERE order_id = ?");
-if ($notif_stmt) {
-    mysqli_stmt_bind_param($notif_stmt, 'i', $order_id);
-    mysqli_stmt_execute($notif_stmt);
-    mysqli_stmt_close($notif_stmt);
-}
+mysqli_query($conn, "DELETE FROM order_notifications WHERE order_id = {$order_id}");
 
 // Mark as deleted by admin instead of actually deleting
-$delete_stmt = mysqli_prepare($conn, "UPDATE orders SET deleted_by_admin = 1 WHERE id = ?");
-if (!$delete_stmt) {
-    header("Location: admin_dashboard.php?delete_status=error");
-    exit;
-}
-
-mysqli_stmt_bind_param($delete_stmt, 'i', $order_id);
-$deleted = mysqli_stmt_execute($delete_stmt);
-mysqli_stmt_close($delete_stmt);
+$deleted = mysqli_query($conn, "UPDATE orders SET deleted_by_admin = 1 WHERE id = {$order_id}");
 
 if ($deleted) {
     header("Location: admin_dashboard.php?delete_status=success");

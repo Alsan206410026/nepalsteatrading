@@ -56,12 +56,8 @@ if ($product_id <= 0) {
 	exit;
 }
 
-$stmt = mysqli_prepare($conn, "SELECT id, image, product_name, price, price_unit, custom_unit, description, stock FROM products WHERE id = ?");
-mysqli_stmt_bind_param($stmt, 'i', $product_id);
-mysqli_stmt_execute($stmt);
-$result = mysqli_stmt_get_result($stmt);
-$product = mysqli_fetch_assoc($result);
-mysqli_stmt_close($stmt);
+$result = mysqli_query($conn, "SELECT id, image, product_name, price, price_unit, custom_unit, description, stock FROM products WHERE id = {$product_id}");
+$product = $result ? mysqli_fetch_assoc($result) : null;
 
 $unit_text = '';
 if ($product) {

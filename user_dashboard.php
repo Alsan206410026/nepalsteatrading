@@ -35,53 +35,38 @@ mysqli_query($conn, "CREATE TABLE IF NOT EXISTS orders (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 )");
 
-$user_query = mysqli_prepare($conn, "SELECT email, phone, address FROM users WHERE id = ?");
-mysqli_stmt_bind_param($user_query, 'i', $user_id);
-mysqli_stmt_execute($user_query);
-$user_result = mysqli_stmt_get_result($user_query);
-$user = mysqli_fetch_assoc($user_result);
-mysqli_stmt_close($user_query);
+$user_result = mysqli_query($conn, "SELECT email, phone, address FROM users WHERE id = {$user_id}");
+$user = $user_result ? mysqli_fetch_assoc($user_result) : null;
 
 $product_count_result = mysqli_query($conn, "SELECT COUNT(*) AS total_products FROM products");
 $total_products = (int)mysqli_fetch_assoc($product_count_result)['total_products'];
 
-$orders_count_stmt = mysqli_prepare($conn, "SELECT COUNT(*) AS total_orders FROM orders WHERE user_id = ? AND deleted_by_user = 0");
-mysqli_stmt_bind_param($orders_count_stmt, 'i', $user_id);
-mysqli_stmt_execute($orders_count_stmt);
-$orders_count_result = mysqli_stmt_get_result($orders_count_stmt);
-$orders_count = mysqli_fetch_assoc($orders_count_result);
-mysqli_stmt_close($orders_count_stmt);
+$orders_count_result = mysqli_query($conn, "SELECT COUNT(*) AS total_orders FROM orders WHERE user_id = {$user_id} AND deleted_by_user = 0");
+$orders_count = $orders_count_result ? mysqli_fetch_assoc($orders_count_result) : ['total_orders' => 0];
 
-$orders_spent_stmt = mysqli_prepare($conn, "
-        SELECT COALESCE(SUM(total_price), 0) AS total_spent
-        FROM orders
-        WHERE user_id = ?
+$orders_spent_result = mysqli_query($conn, "
+    SELECT COALESCE(SUM(total_price), 0) AS total_spent
+    FROM orders
+    WHERE user_id = {$user_id}
     AND deleted_by_user = 0
-            AND deleted_by_admin = 0
-            AND is_delivered = 1
+        AND deleted_by_admin = 0
+        AND is_delivered = 1
     AND (cancel_reason IS NULL OR TRIM(cancel_reason) = '')
 ");
-mysqli_stmt_bind_param($orders_spent_stmt, 'i', $user_id);
-mysqli_stmt_execute($orders_spent_stmt);
-$orders_spent_result = mysqli_stmt_get_result($orders_spent_stmt);
-$orders_spent = mysqli_fetch_assoc($orders_spent_result);
-mysqli_stmt_close($orders_spent_stmt);
+$orders_spent = $orders_spent_result ? mysqli_fetch_assoc($orders_spent_result) : ['total_spent' => 0];
 
 $total_orders = (int)$orders_count['total_orders'];
 $total_spent = (float)$orders_spent['total_spent'];
 $cart_count = array_sum($_SESSION['cart']);
 
-$recent_orders_stmt = mysqli_prepare($conn, "
+$recent_orders = mysqli_query($conn, "
     SELECT o.id, p.product_name, o.quantity, o.total_price, o.created_at
     FROM orders o
     INNER JOIN products p ON p.id = o.product_id
-    WHERE o.user_id = ? AND o.deleted_by_user = 0
+    WHERE o.user_id = {$user_id} AND o.deleted_by_user = 0
     ORDER BY o.id DESC
     LIMIT 5
 ");
-mysqli_stmt_bind_param($recent_orders_stmt, 'i', $user_id);
-mysqli_stmt_execute($recent_orders_stmt);
-$recent_orders = mysqli_stmt_get_result($recent_orders_stmt);
 ?>
 
 
@@ -229,9 +214,6 @@ $recent_orders = mysqli_stmt_get_result($recent_orders_stmt);
 </script>
 </body>
 </html>
-<?php
-mysqli_stmt_close($recent_orders_stmt);
-mysqli_close($conn);
-?>
+<?php mysqli_close($conn); ?>
 
 
