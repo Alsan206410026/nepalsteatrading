@@ -16,6 +16,11 @@ if ($_SESSION['role'] !== 'user') {
 $full_name = $_SESSION['first_name'] . ' ' . $_SESSION['last_name'];
 $user_id = (int)$_SESSION['user_id'];
 
+function makeFakeId($prefix, $real_id) {
+    $number = ((int)$real_id * 63) + 6;
+    return $prefix . str_pad((string)$number, 4, '0', STR_PAD_LEFT);
+}
+
 if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
     $_SESSION['cart'] = [];
 }
@@ -146,8 +151,9 @@ $recent_orders = mysqli_stmt_get_result($recent_orders_stmt);
                             <tbody>
                                 <?php if ($recent_orders && mysqli_num_rows($recent_orders) > 0) { ?>
                                     <?php while ($order = mysqli_fetch_assoc($recent_orders)) { ?>
+                                        <?php $display_order_code = makeFakeId('OD', (int)$order['id']); ?>
                                         <tr class="hover:bg-gray-50">
-                                            <td class="p-2 border border-gray-200"><?php echo $order['id']; ?></td>
+                                            <td class="p-2 border border-gray-200"><?php echo htmlspecialchars($display_order_code); ?></td>
                                             <td class="p-2 border border-gray-200"><?php echo htmlspecialchars($order['product_name']); ?></td>
                                             <td class="p-2 border border-gray-200"><?php echo $order['quantity']; ?></td>
                                             <td class="p-2 border border-gray-200">Rs.<?php echo number_format($order['total_price'], 2); ?></td>
