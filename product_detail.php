@@ -80,7 +80,7 @@ if (!$product) {
 							</div>
 						<?php } else { ?>
 							<div class="mt-4 p-3 bg-green-100 border border-green-400 rounded-md">
-								<p class="text-green-700 font-semibold">✓ In Stock (<?php echo $product['stock']; ?> available)</p>
+								<p class="text-green-700 font-semibold">✓ In Stock</p>
 							</div>
 						<?php } ?>
 
