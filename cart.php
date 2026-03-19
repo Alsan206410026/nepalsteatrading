@@ -44,7 +44,7 @@ if (!empty($_SESSION['cart'])) {
     $safe_ids = array_map('intval', $product_ids);
     $ids_string = implode(',', $safe_ids);
 
-    $sql = "SELECT id, product_name, price FROM products WHERE id IN ($ids_string)";
+    $sql = "SELECT id, product_name, price, price_unit, custom_unit FROM products WHERE id IN ($ids_string)";
     $result = mysqli_query($conn, $sql);
     $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
 
@@ -52,11 +52,16 @@ if (!empty($_SESSION['cart'])) {
         $qty = (int)$_SESSION['cart'][$product['id']];
         $item_total = (float)$product['price'] * $qty;
         $grand_total += $item_total;
+        $unit_text = trim($product['price_unit'] ?? '');
+        if ($unit_text === 'custom') {
+            $unit_text = trim($product['custom_unit'] ?? '');
+        }
 
         $cart_items[] = [
             'id' => $product['id'],
             'name' => $product['product_name'],
             'price' => (float)$product['price'],
+            'unit_text' => $unit_text,
             'qty' => $qty,
             'total' => $item_total
         ];
@@ -83,7 +88,7 @@ if (!empty($_SESSION['cart'])) {
     </div>
     <div class="w-full p-4 md:p-6 flex flex-col lg:flex-row items-stretch lg:items-start gap-4 lg:gap-6">
         <div id="mobileOverlay" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
-        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:static lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
+        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:sticky lg:top-4 lg:self-start lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
             <div class="lg:hidden flex justify-end mb-3">
                 <button id="closeSidebar" type="button" class="bg-white text-blue-900 px-3 py-1 rounded-md font-semibold">Close</button>
             </div>
@@ -104,7 +109,7 @@ if (!empty($_SESSION['cart'])) {
                                 <div class="border border-gray-200 rounded-md p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                                     <div>
                                         <p class="font-semibold"><?php echo htmlspecialchars($item['name']); ?></p>
-                                        <p class="text-gray-700">Rs.<?php echo number_format($item['price'], 2); ?></p>
+                                        <p class="text-gray-700">Rs.<?php echo number_format($item['price'], 2); ?><?php echo !empty($item['unit_text']) ? ' ' . htmlspecialchars($item['unit_text']) : ''; ?></p>
                                         <p class="text-sm text-gray-500">Subtotal: Rs.<?php echo number_format($item['total'], 2); ?></p>
                                     </div>
                                     <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">

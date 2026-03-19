@@ -48,7 +48,7 @@ if (isset($_GET['add_to_cart'])) {
     }
 }
 
-$sql = "SELECT id, image, product_name, price, stock FROM products";
+$sql = "SELECT id, image, product_name, price, price_unit, custom_unit, stock FROM products";
 $result = mysqli_query($conn, $sql);
 $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
 
@@ -72,7 +72,7 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
     </div>
     <div class="w-full p-4 md:p-6 flex flex-col lg:flex-row items-stretch lg:items-start gap-4 lg:gap-6">
         <div id="mobileOverlay" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
-        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:static lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
+        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:sticky lg:top-4 lg:self-start lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
             <div class="lg:hidden flex justify-end mb-3">
                 <button id="closeSidebar" type="button" class="bg-white text-blue-900 px-3 py-1 rounded-md font-semibold">Close</button>
             </div>
@@ -93,6 +93,10 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
              <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
                 <?php foreach ($products as $product) { 
                     $is_out_of_stock = (int)$product['stock'] <= 0;
+                    $unit_text = trim($product['price_unit'] ?? '');
+                    if ($unit_text === 'custom') {
+                        $unit_text = trim($product['custom_unit'] ?? '');
+                    }
                 ?>
                     <div class="bg-white p-4 border border-gray-300 rounded-md shadow-md">
                       
@@ -109,7 +113,7 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
                         <div class="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             <div>
                                 <h2 class="text-lg font-semibold mb-2"><?php echo $product['product_name']; ?></h2>
-                                <p class="text-gray-700 mb-2">Rs.<?php echo number_format($product['price'], 2); ?></p>
+                                <p class="text-gray-700 mb-2">Rs.<?php echo number_format($product['price'], 2); ?><?php echo !empty($unit_text) ? ' ' . htmlspecialchars($unit_text) : ''; ?></p>
                             </div>
 
                             <div class="flex flex-col sm:flex-row gap-2">

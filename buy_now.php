@@ -31,7 +31,7 @@ if ($is_cart_order) {
 
     $ids = array_map('intval', array_keys($_SESSION['cart']));
     $ids_string = implode(',', $ids);
-    $result = mysqli_query($conn, "SELECT id, product_name, price, stock FROM products WHERE id IN ($ids_string)");
+    $result = mysqli_query($conn, "SELECT id, product_name, price, price_unit, custom_unit, stock FROM products WHERE id IN ($ids_string)");
     $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
 
     // Check if any product is out of stock
@@ -48,10 +48,15 @@ if ($is_cart_order) {
         $qty = (int)$_SESSION['cart'][$product['id']];
         $line_total = (float)$product['price'] * $qty;
         $summary_total += $line_total;
+        $unit_text = trim($product['price_unit'] ?? '');
+        if ($unit_text === 'custom') {
+            $unit_text = trim($product['custom_unit'] ?? '');
+        }
         $summary_items[] = [
             'id' => $product['id'],
             'name' => $product['product_name'],
             'price' => (float)$product['price'],
+            'unit_text' => $unit_text,
             'qty' => $qty,
             'line_total' => $line_total
         ];
@@ -62,7 +67,7 @@ if ($is_cart_order) {
         exit;
     }
 
-    $stmt = mysqli_prepare($conn, "SELECT id, product_name, price, stock FROM products WHERE id = ?");
+    $stmt = mysqli_prepare($conn, "SELECT id, product_name, price, price_unit, custom_unit, stock FROM products WHERE id = ?");
     mysqli_stmt_bind_param($stmt, 'i', $product_id);
     mysqli_stmt_execute($stmt);
     $result = mysqli_stmt_get_result($stmt);
@@ -84,6 +89,7 @@ if ($is_cart_order) {
         'id' => $product['id'],
         'name' => $product['product_name'],
         'price' => (float)$product['price'],
+        'unit_text' => ($product['price_unit'] === 'custom' ? trim($product['custom_unit'] ?? '') : trim($product['price_unit'] ?? '')),
         'qty' => 1,
         'line_total' => (float)$product['price']
     ];
@@ -159,7 +165,7 @@ if (isset($_POST['confirm'])) {
             <?php foreach ($summary_items as $item) { ?>
                 <div class="flex items-center justify-between py-1">
                     <span><?php echo htmlspecialchars($item['name']); ?> x <?php echo $item['qty']; ?></span>
-                    <span>Rs.<?php echo number_format($item['line_total'], 2); ?></span>
+                    <span>Rs.<?php echo number_format($item['line_total'], 2); ?><?php echo !empty($item['unit_text']) ? ' ' . htmlspecialchars($item['unit_text']) : ''; ?></span>
                 </div>
             <?php } ?>
             <div class="border-t mt-2 pt-2 flex items-center justify-between font-bold">

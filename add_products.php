@@ -18,10 +18,11 @@ if(isset($_POST['add_product'])){
     $product_name= trim($_POST['product_name']);
     $product_slug= trim($_POST['product_slug']);
     $price= trim($_POST['price']);
+    $price_unit = isset($_POST['price_unit']) ? trim($_POST['price_unit']) : '';
     $description= trim($_POST['description']);
     $stock= trim($_POST['stock']);
     
-    if(empty($product_name) || empty($product_slug) || empty($price) || empty($description) || empty($stock)){
+    if(empty($product_name) || empty($product_slug) || empty($price) || empty($description) || empty($stock) || empty($price_unit)){
         $message = "All fields are required.";
         $messagetype = "error";
     } elseif (!isset($_FILES['image']) || $_FILES['image']['error'] == 4) {
@@ -38,19 +39,22 @@ if(isset($_POST['add_product'])){
             $target_file = $target_dir . $image_name;
 
             if (move_uploaded_file($_FILES['image']['tmp_name'], $target_file)) {
-                $stmt = mysqli_prepare($conn, "INSERT INTO products (product_name, slug, price, description, image, stock) VALUES (?, ?, ?, ?, ?, ?)");
-                if ($stmt) {
-                    mysqli_stmt_bind_param($stmt, 'ssdssi', $product_name, $product_slug, $price, $description, $image_name, $stock);
-                    if (mysqli_stmt_execute($stmt)) {
-                        $message = "Product added successfully.";
-                        $messagetype = "success";
-                    } else {
-                        $message = "Error adding product: " . mysqli_error($conn);
-                        $messagetype = "error";
-                    }
-                    mysqli_stmt_close($stmt);
+                $product_name_safe = mysqli_real_escape_string($conn, $product_name);
+                $product_slug_safe = mysqli_real_escape_string($conn, $product_slug);
+                $price_safe = mysqli_real_escape_string($conn, $price);
+                $price_unit_safe = mysqli_real_escape_string($conn, $price_unit);
+                $description_safe = mysqli_real_escape_string($conn, $description);
+                $image_name_safe = mysqli_real_escape_string($conn, $image_name);
+                $stock_safe = (int)$stock;
+
+                $insert_query = "INSERT INTO products (product_name, slug, price, price_unit, custom_unit, description, image, stock) 
+                VALUES ('$product_name_safe', '$product_slug_safe', '$price_safe', '$price_unit_safe', '', '$description_safe', '$image_name_safe', '$stock_safe')";
+
+                if (mysqli_query($conn, $insert_query)) {
+                    $message = "Product added successfully.";
+                    $messagetype = "success";
                 } else {
-                    $message = "Database error: " . mysqli_error($conn);
+                    $message = "Error adding product: " . mysqli_error($conn);
                     $messagetype = "error";
                 }
             } else {
@@ -83,7 +87,7 @@ if(isset($_POST['add_product'])){
     </div>
     <div class="w-full p-4 md:p-6 flex flex-col lg:flex-row items-stretch lg:items-start gap-4 lg:gap-6">
         <div id="mobileOverlay" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
-        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:static lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
+        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:sticky lg:top-4 lg:self-start lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
             <div class="lg:hidden flex justify-end mb-3">
                 <button id="closeSidebar" type="button" class="bg-white text-blue-900 px-3 py-1 rounded-md font-semibold">Close</button>
             </div>
@@ -118,6 +122,10 @@ if(isset($_POST['add_product'])){
                     <div class="mb-4">
                         <label for="price" class="block text-gray-700 font-bold mb-2">Price:</label>    
                         <input type="number" id="price" name="price" class="w-full px-3 py-2 border border-gray-300 rounded-md" step="0.01" min="0" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="price_unit" class="block text-gray-700 font-bold mb-2">Price Unit:</label>
+                        <input type="text" id="price_unit" name="price_unit" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="per kg, per packet, per piece, per 100 gm" required>
                     </div>
                     <div class="mb-4">
                         <label for="description" class="block text-gray-700 font-bold mb-2">Description:</label>

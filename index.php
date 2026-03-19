@@ -5,7 +5,7 @@ session_start();
 $is_logged_in = isset($_SESSION['is_logged_in']) && $_SESSION['is_logged_in'] === true;
 
 // Fetch all products from database
-$sql = "SELECT id, image, product_name, price, stock FROM products ORDER BY id ASC";
+$sql = "SELECT id, image, product_name, price, price_unit, custom_unit, stock FROM products ORDER BY id ASC";
 $result = mysqli_query($conn, $sql);
 $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
 ?>
@@ -67,6 +67,10 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 <?php foreach ($products as $product) {
                     $is_out_of_stock = (int)$product['stock'] <= 0;
+                    $unit_text = trim($product['price_unit'] ?? '');
+                    if ($unit_text === 'custom') {
+                        $unit_text = trim($product['custom_unit'] ?? '');
+                    }
                 ?>
                     <div class="bg-white rounded-lg shadow-lg hover:shadow-xl transition transform hover:scale-105 overflow-hidden">
                         <!-- Image Container with Out of Stock Badge -->
@@ -85,7 +89,7 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
                         <!-- Product Info -->
                         <div class="p-4">
                             <p class="font-semibold text-gray-800 mb-2 text-lg"><?php echo htmlspecialchars($product['product_name']); ?></p>
-                            <p class="text-amber-700 font-bold mb-3">Rs.<?php echo number_format($product['price'], 2); ?></p>
+                            <p class="text-amber-700 font-bold mb-3">Rs.<?php echo number_format($product['price'], 2); ?><?php echo !empty($unit_text) ? ' ' . htmlspecialchars($unit_text) : ''; ?></p>
 
                             <div class="grid grid-cols-1 gap-2">
                                 <a href="<?php echo $is_logged_in ? 'product_detail.php?id=' . $product['id'] : 'login.php'; ?>"

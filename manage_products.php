@@ -36,7 +36,7 @@ if (isset($_GET['toggle_stock'])) {
     exit;
 }
 
-$sql = "SELECT id, image, product_name, price, description, stock FROM products";
+$sql = "SELECT id, image, product_name, price, price_unit, custom_unit, description, stock FROM products";
 $result = mysqli_query($conn, $sql);
 
 
@@ -60,7 +60,7 @@ $result = mysqli_query($conn, $sql);
     </div>
     <div class="w-full p-4 md:p-6 flex flex-col lg:flex-row items-stretch lg:items-start gap-4 lg:gap-6">
         <div id="mobileOverlay" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
-        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:static lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
+        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:sticky lg:top-4 lg:self-start lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
             <div class="lg:hidden flex justify-end mb-3">
                 <button id="closeSidebar" type="button" class="bg-white text-blue-900 px-3 py-1 rounded-md font-semibold">Close</button>
             </div>
@@ -98,12 +98,16 @@ $result = mysqli_query($conn, $sql);
                     <?php while($product = mysqli_fetch_assoc($result)) { 
                         $is_in_stock = (int)$product['stock'] > 0;
                         $row_class = $is_in_stock ? 'bg-green-50 hover:bg-green-100' : 'bg-red-50 hover:bg-red-100';
+                        $unit_text = trim($product['price_unit'] ?? '');
+                        if ($unit_text === 'custom') {
+                            $unit_text = trim($product['custom_unit'] ?? '');
+                        }
                     ?>
                         <tr class="<?php echo $row_class; ?>">
                             <td class="p-3 border"><?php echo $product['id']; ?></td>
                             <td class="p-3 border"><img src="upload/product/<?php echo $product['image']; ?>" alt="<?php echo $product['product_name']; ?>" class="w-16 h-16 object-cover"></td>
                             <td class="p-3 border"><?php echo $product['product_name']; ?></td>
-                            <td class="p-3 border">Rs.<?php echo number_format($product['price'], 2); ?></td>
+                            <td class="p-3 border">Rs.<?php echo number_format($product['price'], 2); ?><?php echo !empty($unit_text) ? ' ' . htmlspecialchars($unit_text) : ''; ?></td>
                             <td class="p-3 border text-center">
                                 <a href="manage_products.php?toggle_stock=<?php echo $product['id']; ?>" class="inline-block px-6 py-2 rounded-md text-white font-bold text-lg <?php echo $is_in_stock ? 'bg-green-500 hover:bg-green-600' : 'bg-red-500 hover:bg-red-600'; ?>">
                                     <?php echo $is_in_stock ? 'ON' : 'OFF'; ?>

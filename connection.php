@@ -33,6 +33,8 @@ function initializeDatabase($conn) {
         product_name VARCHAR(255) NOT NULL,
         slug VARCHAR(255) UNIQUE,
         price DECIMAL(10, 2) NOT NULL,
+        price_unit VARCHAR(50) DEFAULT '',
+        custom_unit VARCHAR(100) DEFAULT '',
         description TEXT,
         image VARCHAR(255),
         stock INT DEFAULT 0,
@@ -72,6 +74,16 @@ function initializeDatabase($conn) {
     $stock_column = mysqli_query($conn, "SHOW COLUMNS FROM products LIKE 'stock'");
     if (!$stock_column || mysqli_num_rows($stock_column) === 0) {
         mysqli_query($conn, "ALTER TABLE products ADD COLUMN stock INT DEFAULT 0");
+    }
+
+    $price_unit_column = mysqli_query($conn, "SHOW COLUMNS FROM products LIKE 'price_unit'");
+    if (!$price_unit_column || mysqli_num_rows($price_unit_column) === 0) {
+        mysqli_query($conn, "ALTER TABLE products ADD COLUMN price_unit VARCHAR(50) DEFAULT ''");
+    }
+
+    $custom_unit_column = mysqli_query($conn, "SHOW COLUMNS FROM products LIKE 'custom_unit'");
+    if (!$custom_unit_column || mysqli_num_rows($custom_unit_column) === 0) {
+        mysqli_query($conn, "ALTER TABLE products ADD COLUMN custom_unit VARCHAR(100) DEFAULT ''");
     }
 
 

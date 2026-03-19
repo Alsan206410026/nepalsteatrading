@@ -21,16 +21,21 @@ $result = mysqli_query($conn, "SELECT * FROM products WHERE id = $product_id");
 $product = mysqli_fetch_assoc($result);
 $oldimage = $product['image'];
 $newimage = $oldimage;
+$selected_price_unit = trim($product['price_unit'] ?? '');
+if ($selected_price_unit === 'custom') {
+    $selected_price_unit = trim($product['custom_unit'] ?? '');
+}
 
 if(isset($_POST['edit_product'])){
 
     $product_name= trim($_POST['product_name']);
     $product_slug= trim($_POST['product_slug']);
     $price= trim($_POST['price']);
+    $price_unit = isset($_POST['price_unit']) ? trim($_POST['price_unit']) : '';
     $description= trim($_POST['description']);
     $stock= trim($_POST['stock']);
 
-    if(empty($product_name) || empty($product_slug) || empty($price) || empty($description) || empty($stock)){
+    if(empty($product_name) || empty($product_slug) || empty($price) || empty($description) || empty($stock) || empty($price_unit)){
         $message = "All fields are required.";
         $messagetype = "error";
     } 
@@ -63,21 +68,29 @@ if(isset($_POST['edit_product'])){
             }
         }
 
-        // Update query using prepared statement
-        $update_stmt = mysqli_prepare($conn, "UPDATE products 
-        SET image=?, product_name=?, price=?, slug=?, description=?, stock=? 
-        WHERE id=?");
-        
-        if ($update_stmt) {
-            mysqli_stmt_bind_param($update_stmt, 'ssdssii', $newimage, $product_name, $price, $product_slug, $description, $stock, $product_id);
-            if (mysqli_stmt_execute($update_stmt)) {
-                $message = "Product updated successfully";
-                $messagetype = "success";
-            } else {
-                $message = "Update failed: " . mysqli_error($conn);
-                $messagetype = "error";
-            }
-            mysqli_stmt_close($update_stmt);
+        $newimage_safe = mysqli_real_escape_string($conn, $newimage);
+        $product_name_safe = mysqli_real_escape_string($conn, $product_name);
+        $price_safe = mysqli_real_escape_string($conn, $price);
+        $price_unit_safe = mysqli_real_escape_string($conn, $price_unit);
+        $product_slug_safe = mysqli_real_escape_string($conn, $product_slug);
+        $description_safe = mysqli_real_escape_string($conn, $description);
+        $stock_safe = (int)$stock;
+        $product_id_safe = mysqli_real_escape_string($conn, $product_id);
+
+        $update_query = "UPDATE products SET image='$newimage_safe', product_name='$product_name_safe', 
+        price='$price_safe', price_unit='$price_unit_safe', custom_unit='', slug='$product_slug_safe', description='$description_safe', stock='$stock_safe' 
+        WHERE id='$product_id_safe'";
+
+        if (mysqli_query($conn, $update_query)) {
+            $message = "Product updated successfully";
+            $messagetype = "success";
+            $selected_price_unit = $price_unit;
+            $product['price_unit'] = $price_unit;
+            $product['custom_unit'] = '';
+            $product['price'] = $price;
+        } else {
+            $message = "Update failed: " . mysqli_error($conn);
+            $messagetype = "error";
         }
     }
 }
@@ -103,7 +116,7 @@ if(isset($_POST['edit_product'])){
     </div>
     <div class="w-full p-4 md:p-6 flex flex-col lg:flex-row items-stretch lg:items-start gap-4 lg:gap-6">
         <div id="mobileOverlay" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
-        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:static lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
+        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:sticky lg:top-4 lg:self-start lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
             <div class="lg:hidden flex justify-end mb-3">
                 <button id="closeSidebar" type="button" class="bg-white text-blue-900 px-3 py-1 rounded-md font-semibold">Close</button>
             </div>
@@ -138,6 +151,10 @@ if(isset($_POST['edit_product'])){
                     <div class="mb-4">
                         <label for="price" class="block text-gray-700 font-bold mb-2">Price:</label>    
                         <input type="number" id="price" name="price" class="w-full px-3 py-2 border border-gray-300 rounded-md" step="0.01" min="0" value="<?php echo htmlspecialchars($product['price']); ?>" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="price_unit" class="block text-gray-700 font-bold mb-2">Price Unit:</label>
+                        <input type="text" id="price_unit" name="price_unit" class="w-full px-3 py-2 border border-gray-300 rounded-md" value="<?php echo htmlspecialchars($selected_price_unit); ?>" placeholder="per kg, per packet, per piece, per 100 gm" required>
                     </div>
                     <div class="mb-4">
                         <label for="description" class="block text-gray-700 font-bold mb-2">Description:</label>

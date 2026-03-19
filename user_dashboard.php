@@ -40,15 +40,30 @@ mysqli_stmt_close($user_query);
 $product_count_result = mysqli_query($conn, "SELECT COUNT(*) AS total_products FROM products");
 $total_products = (int)mysqli_fetch_assoc($product_count_result)['total_products'];
 
-$orders_summary_stmt = mysqli_prepare($conn, "SELECT COUNT(*) AS total_orders, COALESCE(SUM(total_price), 0) AS total_spent FROM orders WHERE user_id = ? AND deleted_by_user = 0");
-mysqli_stmt_bind_param($orders_summary_stmt, 'i', $user_id);
-mysqli_stmt_execute($orders_summary_stmt);
-$orders_summary_result = mysqli_stmt_get_result($orders_summary_stmt);
-$orders_summary = mysqli_fetch_assoc($orders_summary_result);
-mysqli_stmt_close($orders_summary_stmt);
+$orders_count_stmt = mysqli_prepare($conn, "SELECT COUNT(*) AS total_orders FROM orders WHERE user_id = ? AND deleted_by_user = 0");
+mysqli_stmt_bind_param($orders_count_stmt, 'i', $user_id);
+mysqli_stmt_execute($orders_count_stmt);
+$orders_count_result = mysqli_stmt_get_result($orders_count_stmt);
+$orders_count = mysqli_fetch_assoc($orders_count_result);
+mysqli_stmt_close($orders_count_stmt);
 
-$total_orders = (int)$orders_summary['total_orders'];
-$total_spent = (float)$orders_summary['total_spent'];
+$orders_spent_stmt = mysqli_prepare($conn, "
+        SELECT COALESCE(SUM(total_price), 0) AS total_spent
+        FROM orders
+        WHERE user_id = ?
+    AND deleted_by_user = 0
+            AND deleted_by_admin = 0
+            AND is_delivered = 1
+    AND (cancel_reason IS NULL OR TRIM(cancel_reason) = '')
+");
+mysqli_stmt_bind_param($orders_spent_stmt, 'i', $user_id);
+mysqli_stmt_execute($orders_spent_stmt);
+$orders_spent_result = mysqli_stmt_get_result($orders_spent_stmt);
+$orders_spent = mysqli_fetch_assoc($orders_spent_result);
+mysqli_stmt_close($orders_spent_stmt);
+
+$total_orders = (int)$orders_count['total_orders'];
+$total_spent = (float)$orders_spent['total_spent'];
 $cart_count = array_sum($_SESSION['cart']);
 
 $recent_orders_stmt = mysqli_prepare($conn, "
@@ -82,7 +97,7 @@ $recent_orders = mysqli_stmt_get_result($recent_orders_stmt);
     </div>
     <div class="w-full p-4 md:p-6 flex flex-col lg:flex-row items-stretch lg:items-start gap-4 lg:gap-6">
         <div id="mobileOverlay" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
-        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:static lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
+        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:sticky lg:top-4 lg:self-start lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
             <div class="lg:hidden flex justify-end mb-3">
                 <button id="closeSidebar" type="button" class="bg-white text-blue-900 px-3 py-1 rounded-md font-semibold">Close</button>
             </div>

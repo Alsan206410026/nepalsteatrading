@@ -23,12 +23,20 @@ if ($product_id <= 0) {
 	exit;
 }
 
-$stmt = mysqli_prepare($conn, "SELECT id, image, product_name, price, description, stock FROM products WHERE id = ?");
+$stmt = mysqli_prepare($conn, "SELECT id, image, product_name, price, price_unit, custom_unit, description, stock FROM products WHERE id = ?");
 mysqli_stmt_bind_param($stmt, 'i', $product_id);
 mysqli_stmt_execute($stmt);
 $result = mysqli_stmt_get_result($stmt);
 $product = mysqli_fetch_assoc($result);
 mysqli_stmt_close($stmt);
+
+$unit_text = '';
+if ($product) {
+	$unit_text = trim($product['price_unit'] ?? '');
+	if ($unit_text === 'custom') {
+		$unit_text = trim($product['custom_unit'] ?? '');
+	}
+}
 
 if (!$product) {
 	header("Location: view_products.php");
@@ -71,12 +79,12 @@ if (!$product) {
 					<!-- Details Section (Right on desktop, Bottom on mobile) -->
 					<div class="flex flex-col justify-start">
 						<h2 class="text-3xl font-bold text-gray-900"><?php echo htmlspecialchars($product['product_name']); ?></h2>
-						<p class="text-2xl text-green-700 font-semibold mt-3">Rs.<?php echo number_format($product['price'], 2); ?></p>
+						<p class="text-2xl text-green-700 font-semibold mt-3">Rs.<?php echo number_format($product['price'], 2); ?><?php echo !empty($unit_text) ? ' ' . htmlspecialchars($unit_text) : ''; ?></p>
 
 						<?php if ((int)$product['stock'] <= 0) { ?>
 							<div class="mt-4 p-3 bg-red-100 border border-red-400 rounded-md">
 								<p class="text-red-700 font-semibold">⚠️ Out of Stock</p>
-								<p class="text-red-600 text-sm mt-1">This product is currently unavailable. You can still place an order and we will call you when it's available.</p>
+								<p class="text-red-600 text-sm mt-1">This product is currently unavailable. If you have any query, please fill the form in the home page contact section and contact us. When it becomes available, we will contact you.</p>
 							</div>
 						<?php } else { ?>
 							<div class="mt-4 p-3 bg-green-100 border border-green-400 rounded-md">

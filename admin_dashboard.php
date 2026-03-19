@@ -59,7 +59,7 @@ $admin_name = (isset($_SESSION['first_name']) ? $_SESSION['first_name'] : 'Admin
 if (isset($_GET['toggle_delivery'])) {
     $order_id = (int)$_GET['toggle_delivery'];
     if ($order_id > 0) {
-        $current_stmt = mysqli_prepare($conn, "SELECT user_id, is_delivered FROM orders WHERE id = ?");
+        $current_stmt = mysqli_prepare($conn, "SELECT user_id, is_delivered, cancel_reason FROM orders WHERE id = ? AND deleted_by_admin = 0");
         if ($current_stmt) {
             mysqli_stmt_bind_param($current_stmt, 'i', $order_id);
             mysqli_stmt_execute($current_stmt);
@@ -68,15 +68,18 @@ if (isset($_GET['toggle_delivery'])) {
             mysqli_stmt_close($current_stmt);
 
             if ($current_order) {
-                $new_status = ((int)$current_order['is_delivered'] === 1) ? 0 : 1;
-                $toggle_stmt = mysqli_prepare($conn, "UPDATE orders SET is_delivered = ? WHERE id = ?");
-                if ($toggle_stmt) {
-                    mysqli_stmt_bind_param($toggle_stmt, 'ii', $new_status, $order_id);
-                    mysqli_stmt_execute($toggle_stmt);
-                    mysqli_stmt_close($toggle_stmt);
-                }
+                $is_delivered = (int)$current_order['is_delivered'] === 1;
+                $is_cancelled = !empty($current_order['cancel_reason']);
 
-                if ($new_status === 1) {
+                // One-way delivery action: only pending orders can be marked as delivered.
+                if (!$is_delivered && !$is_cancelled) {
+                    $toggle_stmt = mysqli_prepare($conn, "UPDATE orders SET is_delivered = 1 WHERE id = ?");
+                    if ($toggle_stmt) {
+                        mysqli_stmt_bind_param($toggle_stmt, 'i', $order_id);
+                        mysqli_stmt_execute($toggle_stmt);
+                        mysqli_stmt_close($toggle_stmt);
+                    }
+
                     $notify_message = 'Order #' . $order_id . ' is ready to send.';
                     $notify_stmt = mysqli_prepare($conn, "INSERT INTO order_notifications (user_id, order_id, message, is_read) VALUES (?, ?, ?, 0) ON DUPLICATE KEY UPDATE message = VALUES(message), is_read = 0, created_at = CURRENT_TIMESTAMP");
                     if ($notify_stmt) {
@@ -96,7 +99,13 @@ if (isset($_GET['toggle_delivery'])) {
 $users_count_result = mysqli_query($conn, "SELECT COUNT(*) AS c FROM users");
 $products_count_result = mysqli_query($conn, "SELECT COUNT(*) AS c FROM products");
 $orders_count_result = mysqli_query($conn, "SELECT COUNT(*) AS c FROM orders WHERE deleted_by_admin = 0");
-$revenue_result = mysqli_query($conn, "SELECT COALESCE(SUM(total_price), 0) AS total FROM orders WHERE deleted_by_admin = 0");
+$revenue_result = mysqli_query($conn, "
+        SELECT COALESCE(SUM(total_price), 0) AS total
+        FROM orders
+        WHERE deleted_by_admin = 0
+            AND is_delivered = 1
+            AND (cancel_reason IS NULL OR cancel_reason = '')
+");
 
 $total_users = (int)mysqli_fetch_assoc($users_count_result)['c'];
 $total_products = (int)mysqli_fetch_assoc($products_count_result)['c'];
@@ -149,7 +158,7 @@ $orders_result = mysqli_query($conn, "
     </div>
     <div class="w-full p-4 md:p-6 flex flex-col lg:flex-row items-stretch lg:items-start gap-4 lg:gap-6">
         <div id="mobileOverlay" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
-        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:static lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
+        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:sticky lg:top-4 lg:self-start lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
             <div class="lg:hidden flex justify-end mb-3">
                 <button id="closeSidebar" type="button" class="bg-white text-blue-900 px-3 py-1 rounded-md font-semibold">Close</button>
             </div>
@@ -237,9 +246,11 @@ $orders_result = mysqli_query($conn, "
                                     <td class="p-3 border border-gray-300">
                                         <?php if ($is_cancelled) { ?>
                                             <span class="inline-block px-3 py-1 rounded-md bg-red-600 text-white text-sm font-semibold">Cancelled</span>
+                                        <?php } elseif ($is_delivered === 1) { ?>
+                                            <span class="inline-block px-3 py-1 rounded-md bg-green-600 text-white text-sm font-semibold">On</span>
                                         <?php } else { ?>
-                                            <a href="admin_dashboard.php?toggle_delivery=<?php echo $order['order_id']; ?>" class="inline-block px-3 py-1 rounded-md text-white <?php echo $is_delivered === 1 ? 'bg-green-600 hover:bg-green-700' : 'bg-gray-500 hover:bg-gray-600'; ?>">
-                                                <?php echo $is_delivered === 1 ? 'On' : 'Off'; ?>
+                                            <a href="admin_dashboard.php?toggle_delivery=<?php echo $order['order_id']; ?>" class="inline-block px-3 py-1 rounded-md text-white bg-gray-500 hover:bg-gray-600">
+                                                Off
                                             </a>
                                         <?php } ?>
                                     </td>
