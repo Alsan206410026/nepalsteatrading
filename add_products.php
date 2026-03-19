@@ -19,8 +19,9 @@ if(isset($_POST['add_product'])){
     $product_slug= trim($_POST['product_slug']);
     $price= trim($_POST['price']);
     $description= trim($_POST['description']);
+    $stock= trim($_POST['stock']);
     
-    if(empty($product_name) || empty($product_slug) || empty($price) || empty($description)){
+    if(empty($product_name) || empty($product_slug) || empty($price) || empty($description) || empty($stock)){
         $message = "All fields are required.";
         $messagetype = "error";
     } elseif (!isset($_FILES['image']) || $_FILES['image']['error'] == 4) {
@@ -37,12 +38,19 @@ if(isset($_POST['add_product'])){
             $target_file = $target_dir . $image_name;
 
             if (move_uploaded_file($_FILES['image']['tmp_name'], $target_file)) {
-                $sql = "INSERT INTO products (product_name, slug, price, description, image) VALUES ('$product_name', '$product_slug', '$price', '$description', '$image_name')";
-                if (mysqli_query($conn, $sql)) {
-                    $message = "Product added successfully.";
-                    $messagetype = "success";
+                $stmt = mysqli_prepare($conn, "INSERT INTO products (product_name, slug, price, description, image, stock) VALUES (?, ?, ?, ?, ?, ?)");
+                if ($stmt) {
+                    mysqli_stmt_bind_param($stmt, 'ssdssi', $product_name, $product_slug, $price, $description, $image_name, $stock);
+                    if (mysqli_stmt_execute($stmt)) {
+                        $message = "Product added successfully.";
+                        $messagetype = "success";
+                    } else {
+                        $message = "Error adding product: " . mysqli_error($conn);
+                        $messagetype = "error";
+                    }
+                    mysqli_stmt_close($stmt);
                 } else {
-                    $message = "Error adding product: " . mysqli_error($conn);
+                    $message = "Database error: " . mysqli_error($conn);
                     $messagetype = "error";
                 }
             } else {
@@ -114,6 +122,10 @@ if(isset($_POST['add_product'])){
                     <div class="mb-4">
                         <label for="description" class="block text-gray-700 font-bold mb-2">Description:</label>
                         <textarea id="description" name="description" class="w-full px-3 py-2 border border-gray-300 rounded-md" required></textarea>
+                    </div>
+                    <div class="mb-4">
+                        <label for="stock" class="block text-gray-700 font-bold mb-2">Stock Quantity:</label>
+                        <input type="number" id="stock" name="stock" class="w-full px-3 py-2 border border-gray-300 rounded-md" step="1" min="0" required>
                     </div>
                     <div class="mb-4">
                         <label for="image" class="block text-gray-700 font-bold mb-2">Image:</label>

@@ -152,6 +152,7 @@ if (isset($_POST['submit'])) {
 
              <label for="password" class="text-sm font-semibold text-gray-700">Password</label>
              <input type="password" id="password" name="password" class="w-full border border-amber-200 rounded-xl p-3 bg-white/90 focus:outline-none focus:ring-2 focus:ring-emerald-300">
+                 <a href="forgot_password.php" class="text-sm text-emerald-700 hover:text-emerald-800 font-semibold">Forgot Password?</a>
 
              <div class="w-full flex flex-col sm:flex-row gap-2 sm:justify-between sm:items-center mt-2">
                 <input type="submit" name="submit" id="submit" value="Login" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl cursor-pointer font-semibold">

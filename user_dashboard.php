@@ -40,7 +40,7 @@ mysqli_stmt_close($user_query);
 $product_count_result = mysqli_query($conn, "SELECT COUNT(*) AS total_products FROM products");
 $total_products = (int)mysqli_fetch_assoc($product_count_result)['total_products'];
 
-$orders_summary_stmt = mysqli_prepare($conn, "SELECT COUNT(*) AS total_orders, COALESCE(SUM(total_price), 0) AS total_spent FROM orders WHERE user_id = ?");
+$orders_summary_stmt = mysqli_prepare($conn, "SELECT COUNT(*) AS total_orders, COALESCE(SUM(total_price), 0) AS total_spent FROM orders WHERE user_id = ? AND deleted_by_user = 0");
 mysqli_stmt_bind_param($orders_summary_stmt, 'i', $user_id);
 mysqli_stmt_execute($orders_summary_stmt);
 $orders_summary_result = mysqli_stmt_get_result($orders_summary_stmt);
@@ -55,7 +55,7 @@ $recent_orders_stmt = mysqli_prepare($conn, "
     SELECT o.id, p.product_name, o.quantity, o.total_price, o.created_at
     FROM orders o
     INNER JOIN products p ON p.id = o.product_id
-    WHERE o.user_id = ?
+    WHERE o.user_id = ? AND o.deleted_by_user = 0
     ORDER BY o.id DESC
     LIMIT 5
 ");

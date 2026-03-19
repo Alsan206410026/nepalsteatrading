@@ -14,22 +14,89 @@ if ($_SESSION['role'] !== 'admin') {
 $message = '';
 $messagetype = 'error';
 
+if (isset($_GET['delete_status'])) {
+    if ($_GET['delete_status'] === 'success') {
+        $message = 'Order deleted from history successfully.';
+        $messagetype = 'success';
+    } elseif ($_GET['delete_status'] === 'notdelivered') {
+        $message = 'Only completed orders (delivered or cancelled) can be deleted from history.';
+        $messagetype = 'error';
+    } elseif ($_GET['delete_status'] === 'notfound') {
+        $message = 'Order not found.';
+        $messagetype = 'error';
+    } elseif ($_GET['delete_status'] === 'invalid') {
+        $message = 'Invalid order id.';
+        $messagetype = 'error';
+    } elseif ($_GET['delete_status'] === 'error') {
+        $message = 'Unable to delete order right now.';
+        $messagetype = 'error';
+    }
+}
+
+if (isset($_GET['cancel_status'])) {
+    if ($_GET['cancel_status'] === 'success') {
+        $message = 'Order cancelled successfully. Customer has been notified.';
+        $messagetype = 'success';
+    } elseif ($_GET['cancel_status'] === 'locked') {
+        $message = 'Cannot cancel delivered orders.';
+        $messagetype = 'error';
+    } elseif ($_GET['cancel_status'] === 'notfound') {
+        $message = 'Order not found.';
+        $messagetype = 'error';
+    } elseif ($_GET['cancel_status'] === 'invalid') {
+        $message = 'Invalid order id.';
+        $messagetype = 'error';
+    } elseif ($_GET['cancel_status'] === 'error') {
+        $message = 'Unable to cancel order right now.';
+        $messagetype = 'error';
+    }
+}
+
 $admin_name = (isset($_SESSION['first_name']) ? $_SESSION['first_name'] : 'Admin') . ' ' . (isset($_SESSION['last_name']) ? $_SESSION['last_name'] : '');
 
-mysqli_query($conn, "CREATE TABLE IF NOT EXISTS orders (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
-    product_id INT NOT NULL,
-    quantity INT NOT NULL DEFAULT 1,
-    unit_price DECIMAL(10,2) NOT NULL,
-    total_price DECIMAL(10,2) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-)");
+// All database tables are created automatically in connection.php
+
+if (isset($_GET['toggle_delivery'])) {
+    $order_id = (int)$_GET['toggle_delivery'];
+    if ($order_id > 0) {
+        $current_stmt = mysqli_prepare($conn, "SELECT user_id, is_delivered FROM orders WHERE id = ?");
+        if ($current_stmt) {
+            mysqli_stmt_bind_param($current_stmt, 'i', $order_id);
+            mysqli_stmt_execute($current_stmt);
+            $current_result = mysqli_stmt_get_result($current_stmt);
+            $current_order = mysqli_fetch_assoc($current_result);
+            mysqli_stmt_close($current_stmt);
+
+            if ($current_order) {
+                $new_status = ((int)$current_order['is_delivered'] === 1) ? 0 : 1;
+                $toggle_stmt = mysqli_prepare($conn, "UPDATE orders SET is_delivered = ? WHERE id = ?");
+                if ($toggle_stmt) {
+                    mysqli_stmt_bind_param($toggle_stmt, 'ii', $new_status, $order_id);
+                    mysqli_stmt_execute($toggle_stmt);
+                    mysqli_stmt_close($toggle_stmt);
+                }
+
+                if ($new_status === 1) {
+                    $notify_message = 'Order #' . $order_id . ' is ready to send.';
+                    $notify_stmt = mysqli_prepare($conn, "INSERT INTO order_notifications (user_id, order_id, message, is_read) VALUES (?, ?, ?, 0) ON DUPLICATE KEY UPDATE message = VALUES(message), is_read = 0, created_at = CURRENT_TIMESTAMP");
+                    if ($notify_stmt) {
+                        $notify_user_id = (int)$current_order['user_id'];
+                        mysqli_stmt_bind_param($notify_stmt, 'iis', $notify_user_id, $order_id, $notify_message);
+                        mysqli_stmt_execute($notify_stmt);
+                        mysqli_stmt_close($notify_stmt);
+                    }
+                }
+            }
+        }
+    }
+    header("Location: admin_dashboard.php");
+    exit;
+}
 
 $users_count_result = mysqli_query($conn, "SELECT COUNT(*) AS c FROM users");
 $products_count_result = mysqli_query($conn, "SELECT COUNT(*) AS c FROM products");
-$orders_count_result = mysqli_query($conn, "SELECT COUNT(*) AS c FROM orders");
-$revenue_result = mysqli_query($conn, "SELECT COALESCE(SUM(total_price), 0) AS total FROM orders");
+$orders_count_result = mysqli_query($conn, "SELECT COUNT(*) AS c FROM orders WHERE deleted_by_admin = 0");
+$revenue_result = mysqli_query($conn, "SELECT COALESCE(SUM(total_price), 0) AS total FROM orders WHERE deleted_by_admin = 0");
 
 $total_users = (int)mysqli_fetch_assoc($users_count_result)['c'];
 $total_products = (int)mysqli_fetch_assoc($products_count_result)['c'];
@@ -51,6 +118,8 @@ $orders_result = mysqli_query($conn, "
         o.unit_price,
         o.quantity,
         o.total_price,
+        o.is_delivered,
+        o.cancel_reason,
         u.id AS user_id,
         CONCAT(u.first_name, ' ', u.last_name) AS person_name,
         u.email,
@@ -58,6 +127,7 @@ $orders_result = mysqli_query($conn, "
     FROM orders o
     INNER JOIN products p ON p.id = o.product_id
     INNER JOIN users u ON u.id = o.user_id
+    WHERE o.deleted_by_admin = 0
     ORDER BY o.id DESC
 ");
 ?>
@@ -88,6 +158,11 @@ $orders_result = mysqli_query($conn, "
         <div class="w-full lg:w-4/5 mt-2">
             <h1 class="text-3xl font-bold">Admin Dashboard</h1>
             <p class="text-gray-700 mt-1">Welcome, <?php echo htmlspecialchars(trim($admin_name)); ?>. Manage users, products, and orders from one place.</p>
+            <?php if ($message !== '') { ?>
+                <div class="mt-3 p-2 rounded-md <?php echo $messagetype === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'; ?>">
+                    <?php echo $message; ?>
+                </div>
+            <?php } ?>
 
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mt-6">
                 <div class="bg-white rounded-md border border-gray-300 p-4 shadow-sm">
@@ -121,21 +196,37 @@ $orders_result = mysqli_query($conn, "
                         <tr class="bg-gray-200">
                             <th class="text-left p-3 border border-gray-300">Order ID</th>
                             <th class="text-left p-3 border border-gray-300">Product Name</th>
-                            <th class="text-left p-3 border border-gray-300">Product Price</th>
+                            <th class="text-left p-3 border border-gray-300">Unit Price</th>
+                            <th class="text-left p-3 border border-gray-300">Quantity</th>
+                            <th class="text-left p-3 border border-gray-300">Total Price</th>
                             <th class="text-left p-3 border border-gray-300">Product Image</th>
                              <th class="text-left p-3 border border-gray-300">Person Name</th>
                             <th class="text-left p-3 border border-gray-300">Person ID</th>
                             <th class="text-left p-3 border border-gray-300">Person Email</th>
                             <th class="text-left p-3 border border-gray-300">Person Phone</th>
+                            <th class="text-left p-3 border border-gray-300">Delivered</th>
+                            <th class="text-left p-3 border border-gray-300">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if ($orders_result && mysqli_num_rows($orders_result) > 0) { ?>
                             <?php while ($order = mysqli_fetch_assoc($orders_result)) { ?>
-                                <tr class="hover:bg-gray-50">
+                                <?php 
+                                    $is_cancelled = !empty($order['cancel_reason']);
+                                    $is_delivered = (int)$order['is_delivered'];
+                                    $row_class = 'bg-white hover:bg-gray-50';
+                                    if ($is_cancelled) {
+                                        $row_class = 'bg-red-100';
+                                    } else if ($is_delivered === 1) {
+                                        $row_class = 'bg-green-100';
+                                    }
+                                ?>
+                                <tr class="<?php echo $row_class; ?>">
                                     <td class="p-3 border border-gray-300"><?php echo $order['order_id']; ?></td>
                                     <td class="p-3 border border-gray-300"><?php echo htmlspecialchars($order['product_name']); ?></td>
                                     <td class="p-3 border border-gray-300">Rs.<?php echo number_format($order['unit_price'], 2); ?></td>
+                                    <td class="p-3 border border-gray-300 font-semibold text-center"><?php echo $order['quantity']; ?></td>
+                                    <td class="p-3 border border-gray-300 font-semibold text-blue-600">Rs.<?php echo number_format($order['total_price'], 2); ?></td>
                                     <td class="p-3 border border-gray-300">
                                         <img src="upload/product/<?php echo $order['image']; ?>" alt="<?php echo htmlspecialchars($order['product_name']); ?>" class="w-14 h-14 object-cover rounded-md">
                                     </td>
@@ -143,11 +234,31 @@ $orders_result = mysqli_query($conn, "
                                     <td class="p-3 border border-gray-300"><?php echo $order['user_id']; ?></td>
                                     <td class="p-3 border border-gray-300"><?php echo htmlspecialchars($order['email']); ?></td>
                                     <td class="p-3 border border-gray-300"><?php echo htmlspecialchars($order['phone']); ?></td>
+                                    <td class="p-3 border border-gray-300">
+                                        <?php if ($is_cancelled) { ?>
+                                            <span class="inline-block px-3 py-1 rounded-md bg-red-600 text-white text-sm font-semibold">Cancelled</span>
+                                        <?php } else { ?>
+                                            <a href="admin_dashboard.php?toggle_delivery=<?php echo $order['order_id']; ?>" class="inline-block px-3 py-1 rounded-md text-white <?php echo $is_delivered === 1 ? 'bg-green-600 hover:bg-green-700' : 'bg-gray-500 hover:bg-gray-600'; ?>">
+                                                <?php echo $is_delivered === 1 ? 'On' : 'Off'; ?>
+                                            </a>
+                                        <?php } ?>
+                                    </td>
+                                    <td class="p-3 border border-gray-300">
+                                        <div class="flex flex-col sm:flex-row gap-2">
+                                            <?php if ($is_cancelled || $is_delivered === 1) { ?>
+                                                <!-- Order is completed (cancelled or delivered) - allow delete to clean history -->
+                                                <a href="productdelete.php?id=<?php echo $order['order_id']; ?>" onclick="return confirm('Delete this order from history?');" class="inline-block px-2 py-1 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs">Delete</a>
+                                            <?php } else { ?>
+                                                <!-- Order is pending - only allow cancel -->
+                                                <a href="admin_cancel_order.php?id=<?php echo $order['order_id']; ?>" class="inline-block px-2 py-1 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs">Cancel</a>
+                                            <?php } ?>
+                                        </div>
+                                    </td>
                                 </tr>
                             <?php } ?>
                         <?php } else { ?>
                             <tr>
-                                <td colspan="8" class="p-3 border border-gray-300 text-center text-gray-500">No orders yet.</td>
+                                <td colspan="12" class="p-3 border border-gray-300 text-center text-gray-500">No orders yet.</td>
                             </tr>
                         <?php } ?>
                     </tbody>
@@ -170,7 +281,7 @@ $orders_result = mysqli_query($conn, "
                         <?php if ($recent_users_result && mysqli_num_rows($recent_users_result) > 0) { ?>
                             <div class="space-y-3">
                                 <?php while ($u = mysqli_fetch_assoc($recent_users_result)) { ?>
-                                    <div class="border border-gray-200 rounded-md p-2">
+                                    <div class="border <?php echo ($u['role'] === 'admin') ? 'border-green-400 bg-green-100' : 'border-gray-200'; ?> rounded-md p-2">
                                         <p class="font-semibold text-sm"><?php echo htmlspecialchars($u['full_name']); ?></p>
                                         <p class="text-xs text-gray-600"><?php echo htmlspecialchars($u['email']); ?></p>
                                         <p class="text-xs text-gray-500 mt-1">Role: <?php echo htmlspecialchars($u['role']); ?> | Status: <?php echo htmlspecialchars($u['status']); ?></p>

@@ -28,8 +28,9 @@ if(isset($_POST['edit_product'])){
     $product_slug= trim($_POST['product_slug']);
     $price= trim($_POST['price']);
     $description= trim($_POST['description']);
+    $stock= trim($_POST['stock']);
 
-    if(empty($product_name) || empty($product_slug) || empty($price) || empty($description)){
+    if(empty($product_name) || empty($product_slug) || empty($price) || empty($description) || empty($stock)){
         $message = "All fields are required.";
         $messagetype = "error";
     } 
@@ -62,19 +63,21 @@ if(isset($_POST['edit_product'])){
             }
         }
 
-        // Update query
-
-        $update_query = "UPDATE products 
-        SET image='$newimage', product_name='$product_name',
-        price='$price', slug='$product_slug', description='$description' 
-        WHERE id=$product_id";
-
-        if(mysqli_query($conn, $update_query)){
-            $message = "Product updated successfully";
-            $messagetype = "success";
-        } else {
-            $message = "Update failed: " . mysqli_error($conn);
-            $messagetype = "error";
+        // Update query using prepared statement
+        $update_stmt = mysqli_prepare($conn, "UPDATE products 
+        SET image=?, product_name=?, price=?, slug=?, description=?, stock=? 
+        WHERE id=?");
+        
+        if ($update_stmt) {
+            mysqli_stmt_bind_param($update_stmt, 'ssdssii', $newimage, $product_name, $price, $product_slug, $description, $stock, $product_id);
+            if (mysqli_stmt_execute($update_stmt)) {
+                $message = "Product updated successfully";
+                $messagetype = "success";
+            } else {
+                $message = "Update failed: " . mysqli_error($conn);
+                $messagetype = "error";
+            }
+            mysqli_stmt_close($update_stmt);
         }
     }
 }
@@ -139,6 +142,10 @@ if(isset($_POST['edit_product'])){
                     <div class="mb-4">
                         <label for="description" class="block text-gray-700 font-bold mb-2">Description:</label>
                         <textarea id="description" name="description" class="w-full px-3 py-2 border border-gray-300 rounded-md" required><?php echo htmlspecialchars($product['description']); ?></textarea>
+                    </div>
+                    <div class="mb-4">
+                        <label for="stock" class="block text-gray-700 font-bold mb-2">Stock Quantity:</label>
+                        <input type="number" id="stock" name="stock" class="w-full px-3 py-2 border border-gray-300 rounded-md" step="1" min="0" value="<?php echo htmlspecialchars($product['stock'] ?? 0); ?>" required>
                     </div>
                     <div class="mb-4">
                         <label for="image" class="block text-gray-700 font-bold mb-2">Image:</label>

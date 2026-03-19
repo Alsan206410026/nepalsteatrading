@@ -66,7 +66,7 @@ $result = mysqli_query($conn, "SELECT id, CONCAT(first_name, ' ', last_name) AS 
                     <?php
                      while($row = mysqli_fetch_assoc($result)) { ?>
                      
-                        <tr class="hover:bg-gray-50">
+                        <tr class="<?php echo ($row['role'] === 'admin') ? 'bg-green-100 hover:bg-green-200' : 'hover:bg-gray-50'; ?>">
                             <td class="p-3 border border-gray-300"><?php echo $row['id']; ?></td>
                             <td class="p-3 border border-gray-300"><?php echo $row['full_name']; ?></td>
                             <td class="p-3 border border-gray-300"><?php echo $row['email']; ?></td>

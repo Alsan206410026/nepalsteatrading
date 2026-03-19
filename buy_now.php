@@ -12,15 +12,7 @@ if ($_SESSION['role'] !== 'user') {
     exit;
 }
 
-mysqli_query($conn, "CREATE TABLE IF NOT EXISTS orders (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
-    product_id INT NOT NULL,
-    quantity INT NOT NULL DEFAULT 1,
-    unit_price DECIMAL(10,2) NOT NULL,
-    total_price DECIMAL(10,2) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-)");
+// All database tables are created automatically in connection.php
 
 $user_id = (int)$_SESSION['user_id'];
 $is_cart_order = isset($_GET['from']) && $_GET['from'] === 'cart';
@@ -39,8 +31,18 @@ if ($is_cart_order) {
 
     $ids = array_map('intval', array_keys($_SESSION['cart']));
     $ids_string = implode(',', $ids);
-    $result = mysqli_query($conn, "SELECT id, product_name, price FROM products WHERE id IN ($ids_string)");
+    $result = mysqli_query($conn, "SELECT id, product_name, price, stock FROM products WHERE id IN ($ids_string)");
     $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
+
+    // Check if any product is out of stock
+    foreach ($products as $product) {
+        if ((int)$product['stock'] <= 0) {
+            $message = "Cannot buy! Product '{$product['product_name']}' is out of stock.";
+            $messagetype = "error";
+            header("Location: view_products.php?error=" . urlencode($message));
+            exit;
+        }
+    }
 
     foreach ($products as $product) {
         $qty = (int)$_SESSION['cart'][$product['id']];
@@ -60,7 +62,7 @@ if ($is_cart_order) {
         exit;
     }
 
-    $stmt = mysqli_prepare($conn, "SELECT id, product_name, price FROM products WHERE id = ?");
+    $stmt = mysqli_prepare($conn, "SELECT id, product_name, price, stock FROM products WHERE id = ?");
     mysqli_stmt_bind_param($stmt, 'i', $product_id);
     mysqli_stmt_execute($stmt);
     $result = mysqli_stmt_get_result($stmt);
@@ -69,6 +71,12 @@ if ($is_cart_order) {
 
     if (!$product) {
         header("Location: view_products.php");
+        exit;
+    }
+
+    // Check if product is out of stock
+    if ((int)$product['stock'] <= 0) {
+        header("Location: view_products.php?error=" . urlencode("Cannot buy! Product is out of stock."));
         exit;
     }
 

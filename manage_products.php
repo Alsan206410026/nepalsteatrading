@@ -11,7 +11,57 @@ if ($_SESSION['role'] !== 'admin') {
     exit;
 }
 
-$sql = "SELECT id, image, product_name, price, description FROM products";
+$message = '';
+$messagetype = '';
+
+// Add stock_disabled_at column if it doesn't exist
+$stock_disabled_at_check = mysqli_query($conn, "SHOW COLUMNS FROM products LIKE 'stock_disabled_at'");
+if ($stock_disabled_at_check && mysqli_num_rows($stock_disabled_at_check) === 0) {
+    mysqli_query($conn, "ALTER TABLE products ADD COLUMN stock_disabled_at TIMESTAMP NULL");
+}
+
+// Handle stock toggle
+if (isset($_GET['toggle_stock'])) {
+    $product_id = (int)$_GET['toggle_stock'];
+    if ($product_id > 0) {
+        $check_stmt = mysqli_prepare($conn, "SELECT stock, stock_disabled_at FROM products WHERE id = ?");
+        mysqli_stmt_bind_param($check_stmt, 'i', $product_id);
+        mysqli_stmt_execute($check_stmt);
+        $check_result = mysqli_stmt_get_result($check_stmt);
+        $product = mysqli_fetch_assoc($check_result);
+        mysqli_stmt_close($check_stmt);
+
+        if ($product) {
+            $current_stock = (int)$product['stock'];
+            $is_enabled = $current_stock > 0;
+            
+            if ($is_enabled) {
+                // Turn OFF - set stock to 0 and record disabled time
+                $disabled_at = date('Y-m-d H:i:s');
+                $update_stmt = mysqli_prepare($conn, "UPDATE products SET stock = 0, stock_disabled_at = ? WHERE id = ?");
+                mysqli_stmt_bind_param($update_stmt, 'si', $disabled_at, $product_id);
+                if (mysqli_stmt_execute($update_stmt)) {
+                    $message = 'Product marked as out of stock.';
+                    $messagetype = 'success';
+                }
+                mysqli_stmt_close($update_stmt);
+            } else {
+                // Turn ON - set stock to 1 and clear disabled time
+                $update_stmt = mysqli_prepare($conn, "UPDATE products SET stock = 1, stock_disabled_at = NULL WHERE id = ?");
+                mysqli_stmt_bind_param($update_stmt, 'i', $product_id);
+                if (mysqli_stmt_execute($update_stmt)) {
+                    $message = 'Product marked as in stock.';
+                    $messagetype = 'success';
+                }
+                mysqli_stmt_close($update_stmt);
+            }
+        }
+    }
+    header("Location: manage_products.php");
+    exit;
+}
+
+$sql = "SELECT id, image, product_name, price, description, stock, stock_disabled_at FROM products";
 $result = mysqli_query($conn, $sql);
 
 
@@ -64,22 +114,36 @@ $result = mysqli_query($conn, $sql);
                         <th class="text-left p-3 border border-gray-300">Image</th> 
                         <th class="text-left p-3 border border-gray-300">Product Name</th>
                         <th class="text-left p-3 border border-gray-300">Price</th>
+                        <th class="text-left p-3 border border-gray-300">Stock</th>
                         <th class="text-left p-3 border border-gray-300">Description</th>
-                        <th class="text-left p-3 border border-gray-300">Slug</th>
+                        <th class="text-left p-3 border border-gray-300">Actions</th>
                       </tr>
                 </thead>
                 <tbody>
-                    <?php while($product = mysqli_fetch_assoc($result)) { ?>
-                        <tr class="hover:bg-gray-50">
+                    <?php while($product = mysqli_fetch_assoc($result)) { 
+                        $is_in_stock = (int)$product['stock'] > 0;
+                        $row_class = $is_in_stock ? 'bg-green-50 hover:bg-green-100' : 'bg-red-50 hover:bg-red-100';
+                    ?>
+                        <tr class="<?php echo $row_class; ?>">
                             <td class="p-3 border"><?php echo $product['id']; ?></td>
                             <td class="p-3 border"><img src="upload/product/<?php echo $product['image']; ?>" alt="<?php echo $product['product_name']; ?>" class="w-16 h-16 object-cover"></td>
                             <td class="p-3 border"><?php echo $product['product_name']; ?></td>
                             <td class="p-3 border">Rs.<?php echo number_format($product['price'], 2); ?></td>
-                            <td class="p-3 border"><?php echo $product['description']; ?></td>
+                            <td class="p-3 border text-center">
+                                <div class="flex flex-col gap-2 items-center">
+                                    <a href="manage_products.php?toggle_stock=<?php echo $product['id']; ?>" class="inline-block px-4 py-2 rounded-md text-white font-semibold <?php echo $is_in_stock ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'; ?>">
+                                        <?php echo $is_in_stock ? '✓ ON' : '✗ OFF'; ?>
+                                    </a>
+                                    <?php if (!$is_in_stock && !empty($product['stock_disabled_at'])) { ?>
+                                        <span class="text-xs text-red-700 font-semibold">Disabled:<br><?php echo date('M d, Y H:i', strtotime($product['stock_disabled_at'])); ?></span>
+                                    <?php } ?>
+                                </div>
+                            </td>
+                            <td class="p-3 border"><?php echo substr($product['description'], 0, 50); ?><?php echo strlen($product['description']) > 50 ? '...' : ''; ?></td>
                             <td class="p-3 border">
                                 <div class="flex flex-col sm:flex-row gap-2">
-                                    <a href="edit_product.php?id=<?php echo $product['id']; ?>" class="bg-blue-500 text-white px-3 py-1 rounded-md text-center">Edit</a>
-                                    <a href="delete_product.php?id=<?php echo $product['id']; ?>" class="bg-red-500 text-white px-3 py-1 rounded-md text-center">Delete</a>
+                                    <a href="edit_product.php?id=<?php echo $product['id']; ?>" class="bg-blue-500 text-white px-3 py-1 rounded-md text-center text-sm">Edit</a>
+                                    <a href="delete_product.php?id=<?php echo $product['id']; ?>" class="bg-red-500 text-white px-3 py-1 rounded-md text-center text-sm">Delete</a>
                                 </div>
                             </td>
                         </tr>

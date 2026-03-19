@@ -4,6 +4,7 @@
 require 'connection.php';
 session_start();
 $message = '';
+$error_message = '';
 
 if (!isset($_SESSION['is_logged_in']) || $_SESSION['is_logged_in'] !== true) {
     header("Location: login.php");
@@ -15,6 +16,10 @@ if ($_SESSION['role'] !== 'user') {
     exit;
 }
 
+if (isset($_GET['error'])) {
+    $error_message = $_GET['error'];
+}
+
 if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
     $_SESSION['cart'] = [];
 }
@@ -22,16 +27,28 @@ if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
 if (isset($_GET['add_to_cart'])) {
     $product_id = (int)$_GET['add_to_cart'];
     if ($product_id > 0) {
-        if (isset($_SESSION['cart'][$product_id])) {
-            $_SESSION['cart'][$product_id] += 1;
+        // Check if product is in stock
+        $stock_check = mysqli_prepare($conn, "SELECT stock FROM products WHERE id = ?");
+        mysqli_stmt_bind_param($stock_check, 'i', $product_id);
+        mysqli_stmt_execute($stock_check);
+        $stock_result = mysqli_stmt_get_result($stock_check);
+        $stock_data = mysqli_fetch_assoc($stock_result);
+        mysqli_stmt_close($stock_check);
+
+        if ($stock_data && (int)$stock_data['stock'] > 0) {
+            if (isset($_SESSION['cart'][$product_id])) {
+                $_SESSION['cart'][$product_id] += 1;
+            } else {
+                $_SESSION['cart'][$product_id] = 1;
+            }
+            $message = 'Product added to cart.';
         } else {
-            $_SESSION['cart'][$product_id] = 1;
+            $error_message = 'Cannot add to cart! This product is out of stock.';
         }
-        $message = 'Product added to cart.';
     }
 }
 
-$sql = "SELECT * FROM products";
+$sql = "SELECT id, image, product_name, price, stock FROM products";
 $result = mysqli_query($conn, $sql);
 $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
 
@@ -68,12 +85,24 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
                     <?php echo $message; ?>
                 </div>
             <?php } ?>
+            <?php if (!empty($error_message)) { ?>
+                <div class="mt-3 mb-3 p-2 rounded-md bg-red-100 text-red-700">
+                    ⚠️ <?php echo htmlspecialchars($error_message); ?>
+                </div>
+            <?php } ?>
              <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
-                <?php foreach ($products as $product) { ?>
+                <?php foreach ($products as $product) { 
+                    $is_out_of_stock = (int)$product['stock'] <= 0;
+                ?>
                     <div class="bg-white p-4 border border-gray-300 rounded-md shadow-md">
                       
-                      <div>
-                          <img src="upload/product/<?php echo $product['image']; ?>" alt="<?php echo $product['product_name']; ?>" class="w-full h-48 object-cover mb-4 rounded-md">  
+                      <div class="relative">
+                          <img src="upload/product/<?php echo $product['image']; ?>" alt="<?php echo $product['product_name']; ?>" class="w-full h-auto object-cover mb-4 rounded-md">  
+                          <?php if ($is_out_of_stock) { ?>
+                              <div class="absolute top-0 right-0 bg-red-600 text-white px-3 py-1 rounded-bl-md font-bold text-sm">
+                                  OUT OF STOCK
+                              </div>
+                          <?php } ?>
                           <a href="product_detail.php?id=<?php echo $product['id']; ?>" class="bg-blue-500 text-white px-3 py-1 rounded-md">View Details</a>
                       </div>
                       
@@ -84,8 +113,13 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
                             </div>
 
                             <div class="flex flex-col sm:flex-row gap-2">
-                                <a href="view_products.php?add_to_cart=<?php echo $product['id']; ?>" class="bg-blue-500 text-white px-3 py-1 rounded-md text-center">Add to Cart</a>
-                                <a href="buy_now.php?id=<?php echo $product['id']; ?>" class="bg-green-500 text-white px-3 py-1 rounded-md text-center">Buy Now</a>
+                                <?php if ($is_out_of_stock) { ?>
+                                    <button disabled class="bg-gray-400 text-white px-3 py-1 rounded-md text-center cursor-not-allowed">Out of Stock</button>
+                                    <button disabled class="bg-gray-400 text-white px-3 py-1 rounded-md text-center cursor-not-allowed">Out of Stock</button>
+                                <?php } else { ?>
+                                    <a href="view_products.php?add_to_cart=<?php echo $product['id']; ?>" class="bg-blue-500 text-white px-3 py-1 rounded-md text-center">Add to Cart</a>
+                                    <a href="buy_now.php?id=<?php echo $product['id']; ?>" class="bg-green-500 text-white px-3 py-1 rounded-md text-center">Buy Now</a>
+                                <?php } ?>
                             </div>
 
                         </div>   
