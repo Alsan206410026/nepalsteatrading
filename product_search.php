@@ -21,6 +21,12 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
 mysqli_stmt_close($stmt);
 
 $is_logged_in = isset($_SESSION['is_logged_in']) && $_SESSION['is_logged_in'] === true;
+$current_user_id = isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : 0;
+
+function encodeProductToken($product_id, $user_id) {
+    $raw = ((int)$product_id * 89) + ((int)$user_id * 11) + 5;
+    return strtoupper(base_convert((string)$raw, 10, 36));
+}
 ?>
 
 <!DOCTYPE html>
@@ -78,6 +84,7 @@ $is_logged_in = isset($_SESSION['is_logged_in']) && $_SESSION['is_logged_in'] ==
                 <?php foreach ($products as $product) {
                     $is_out_of_stock = (int)$product['stock'] <= 0;
                     $unit_text = trim($product['price_unit'] ?? '');
+                    $product_token = encodeProductToken((int)$product['id'], $current_user_id);
                     if ($unit_text === 'custom') {
                         $unit_text = trim($product['custom_unit'] ?? '');
                     }
@@ -102,7 +109,7 @@ $is_logged_in = isset($_SESSION['is_logged_in']) && $_SESSION['is_logged_in'] ==
                             <p class="text-amber-700 font-bold mb-3">Rs.<?php echo number_format($product['price'], 2); ?><?php echo !empty($unit_text) ? ' ' . htmlspecialchars($unit_text) : ''; ?></p>
 
                             <div class="grid grid-cols-1 gap-2">
-                                <a href="<?php echo $is_logged_in ? 'product_detail.php?id=' . $product['id'] : 'login.php'; ?>"
+                                <a href="<?php echo $is_logged_in ? 'product_detail.php?pid=' . urlencode($product_token) : 'login.php'; ?>"
                                    class="block w-full px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition font-medium text-center">
                                     View Details
                                 </a>
@@ -113,11 +120,11 @@ $is_logged_in = isset($_SESSION['is_logged_in']) && $_SESSION['is_logged_in'] ==
                                     </button>
                                 <?php } else { ?>
                                     <div class="grid grid-cols-2 gap-2">
-                                        <a href="<?php echo $is_logged_in ? 'view_products.php?add_to_cart=' . $product['id'] : 'login.php'; ?>"
+                                        <a href="<?php echo $is_logged_in ? 'view_products.php?add_to_cart=' . urlencode($product_token) : 'login.php'; ?>"
                                            class="block w-full px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium text-center text-sm">
                                             Add to Cart
                                         </a>
-                                        <a href="<?php echo $is_logged_in ? 'buy_now.php?id=' . $product['id'] : 'login.php'; ?>"
+                                        <a href="<?php echo $is_logged_in ? 'buy_now.php?pid=' . urlencode($product_token) : 'login.php'; ?>"
                                            class="block w-full px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition font-medium text-center text-sm">
                                             Buy Now
                                         </a>

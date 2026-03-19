@@ -12,11 +12,36 @@ if ($_SESSION['role'] !== 'user') {
     exit;
 }
 
+function decodeProductToken($token, $user_id) {
+    if (!is_string($token) || $token === '') {
+        return 0;
+    }
+
+    $raw = base_convert(strtolower($token), 36, 10);
+    if (!is_numeric($raw)) {
+        return 0;
+    }
+
+    $raw_int = (int)$raw;
+    $candidate = $raw_int - (((int)$user_id * 11) + 5);
+    if ($candidate <= 0 || ($candidate % 89) !== 0) {
+        return 0;
+    }
+
+    return (int)($candidate / 89);
+}
+
 // All database tables are created automatically in connection.php
 
 $user_id = (int)$_SESSION['user_id'];
 $is_cart_order = isset($_GET['from']) && $_GET['from'] === 'cart';
-$product_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$product_id = 0;
+if (isset($_GET['pid'])) {
+    $product_id = decodeProductToken($_GET['pid'], $user_id);
+} elseif (isset($_GET['id'])) {
+    // Legacy fallback for old links.
+    $product_id = (int)$_GET['id'];
+}
 $message = '';
 $messagetype = '';
 

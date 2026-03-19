@@ -12,12 +12,45 @@ if ($_SESSION['role'] !== 'user') {
 	exit;
 }
 
-if (!isset($_GET['id'])) {
+function encodeProductToken($product_id, $user_id) {
+	$raw = ((int)$product_id * 89) + ((int)$user_id * 11) + 5;
+	return strtoupper(base_convert((string)$raw, 10, 36));
+}
+
+function decodeProductToken($token, $user_id) {
+	if (!is_string($token) || $token === '') {
+		return 0;
+	}
+
+	$raw = base_convert(strtolower($token), 36, 10);
+	if (!is_numeric($raw)) {
+		return 0;
+	}
+
+	$raw_int = (int)$raw;
+	$candidate = $raw_int - (((int)$user_id * 11) + 5);
+	if ($candidate <= 0 || ($candidate % 89) !== 0) {
+		return 0;
+	}
+
+	return (int)($candidate / 89);
+}
+
+$user_id = (int)$_SESSION['user_id'];
+
+if (!isset($_GET['pid']) && !isset($_GET['id'])) {
 	header("Location: view_products.php");
 	exit;
 }
 
-$product_id = (int)$_GET['id'];
+$product_id = 0;
+if (isset($_GET['pid'])) {
+	$product_id = decodeProductToken($_GET['pid'], $user_id);
+} elseif (isset($_GET['id'])) {
+	// Legacy fallback for old links.
+	$product_id = (int)$_GET['id'];
+}
+
 if ($product_id <= 0) {
 	header("Location: view_products.php");
 	exit;
@@ -42,6 +75,8 @@ if (!$product) {
 	header("Location: view_products.php");
 	exit;
 }
+
+$product_token = encodeProductToken((int)$product['id'], $user_id);
 ?>
 
 <!DOCTYPE html>
@@ -101,8 +136,8 @@ if (!$product) {
 							<?php if ((int)$product['stock'] <= 0) { ?>
 								<button disabled class="bg-gray-400 text-white px-4 py-2 rounded-md text-center cursor-not-allowed w-full">Out of Stock</button>
 							<?php } else { ?>
-								<a href="view_products.php?add_to_cart=<?php echo $product['id']; ?>" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-center">Add to Cart</a>
-								<a href="buy_now.php?id=<?php echo $product['id']; ?>" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-center">Buy Now</a>
+								<a href="view_products.php?add_to_cart=<?php echo urlencode($product_token); ?>" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-center">Add to Cart</a>
+								<a href="buy_now.php?pid=<?php echo urlencode($product_token); ?>" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-center">Buy Now</a>
 							<?php } ?>
 						</div>
 					</div>

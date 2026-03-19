@@ -16,6 +16,32 @@ if ($_SESSION['role'] !== 'user') {
     exit;
 }
 
+function encodeProductToken($product_id, $user_id) {
+    $raw = ((int)$product_id * 89) + ((int)$user_id * 11) + 5;
+    return strtoupper(base_convert((string)$raw, 10, 36));
+}
+
+function decodeProductToken($token, $user_id) {
+    if (!is_string($token) || $token === '') {
+        return 0;
+    }
+
+    $raw = base_convert(strtolower($token), 36, 10);
+    if (!is_numeric($raw)) {
+        return 0;
+    }
+
+    $raw_int = (int)$raw;
+    $candidate = $raw_int - (((int)$user_id * 11) + 5);
+    if ($candidate <= 0 || ($candidate % 89) !== 0) {
+        return 0;
+    }
+
+    return (int)($candidate / 89);
+}
+
+$user_id = (int)$_SESSION['user_id'];
+
 if (isset($_GET['error'])) {
     $error_message = $_GET['error'];
 }
@@ -25,7 +51,7 @@ if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
 }
 
 if (isset($_GET['add_to_cart'])) {
-    $product_id = (int)$_GET['add_to_cart'];
+    $product_id = decodeProductToken($_GET['add_to_cart'], $user_id);
     if ($product_id > 0) {
         // Check if product is in stock
         $stock_check = mysqli_prepare($conn, "SELECT stock FROM products WHERE id = ?");
@@ -99,6 +125,7 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
                     }
                 ?>
                     <div class="bg-white p-4 border border-gray-300 rounded-md shadow-md">
+                                            <?php $product_token = encodeProductToken((int)$product['id'], $user_id); ?>
                       
                       <div class="relative">
                           <img src="upload/product/<?php echo $product['image']; ?>" alt="<?php echo $product['product_name']; ?>" class="w-full h-auto object-cover mb-4 rounded-md">  
@@ -107,7 +134,7 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
                                   OUT OF STOCK
                               </div>
                           <?php } ?>
-                          <a href="product_detail.php?id=<?php echo $product['id']; ?>" class="bg-blue-500 text-white px-3 py-1 rounded-md">View Details</a>
+                          <a href="product_detail.php?pid=<?php echo urlencode($product_token); ?>" class="bg-blue-500 text-white px-3 py-1 rounded-md">View Details</a>
                       </div>
                       
                         <div class="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -121,8 +148,8 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
                                     <button disabled class="bg-gray-400 text-white px-3 py-1 rounded-md text-center cursor-not-allowed">Out of Stock</button>
                                     <button disabled class="bg-gray-400 text-white px-3 py-1 rounded-md text-center cursor-not-allowed">Out of Stock</button>
                                 <?php } else { ?>
-                                    <a href="view_products.php?add_to_cart=<?php echo $product['id']; ?>" class="bg-blue-500 text-white px-3 py-1 rounded-md text-center">Add to Cart</a>
-                                    <a href="buy_now.php?id=<?php echo $product['id']; ?>" class="bg-green-500 text-white px-3 py-1 rounded-md text-center">Buy Now</a>
+                                    <a href="view_products.php?add_to_cart=<?php echo urlencode($product_token); ?>" class="bg-blue-500 text-white px-3 py-1 rounded-md text-center">Add to Cart</a>
+                                    <a href="buy_now.php?pid=<?php echo urlencode($product_token); ?>" class="bg-green-500 text-white px-3 py-1 rounded-md text-center">Buy Now</a>
                                 <?php } ?>
                             </div>
 
