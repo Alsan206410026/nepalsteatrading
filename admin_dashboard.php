@@ -99,12 +99,18 @@ $total_products = (int)mysqli_fetch_assoc($products_count_result)['c'];
 $total_orders = (int)mysqli_fetch_assoc($orders_count_result)['c'];
 $total_revenue = (float)mysqli_fetch_assoc($revenue_result)['total'];
 
-$recent_users_result = mysqli_query($conn, "
-    SELECT id, CONCAT(first_name, ' ', last_name) AS full_name, email, role, status
-    FROM users
-    ORDER BY id DESC
-    LIMIT 5
+$order_status_result = mysqli_query($conn, "
+    SELECT
+        SUM(CASE WHEN deleted_by_admin = 0 AND is_delivered = 0 AND (cancel_reason IS NULL OR TRIM(cancel_reason) = '') THEN 1 ELSE 0 END) AS pending_orders,
+        SUM(CASE WHEN deleted_by_admin = 0 AND is_delivered = 1 AND (cancel_reason IS NULL OR TRIM(cancel_reason) = '') THEN 1 ELSE 0 END) AS ready_orders,
+        SUM(CASE WHEN deleted_by_admin = 0 AND (cancel_reason IS NOT NULL AND TRIM(cancel_reason) <> '') THEN 1 ELSE 0 END) AS cancelled_orders
+    FROM orders
 ");
+$order_status = $order_status_result ? mysqli_fetch_assoc($order_status_result) : ['pending_orders' => 0, 'ready_orders' => 0, 'cancelled_orders' => 0];
+
+$pending_orders = (int)($order_status['pending_orders'] ?? 0);
+$ready_orders = (int)($order_status['ready_orders'] ?? 0);
+$cancelled_orders = (int)($order_status['cancelled_orders'] ?? 0);
 
 $orders_result = mysqli_query($conn, "
     SELECT 
@@ -138,21 +144,22 @@ $orders_result = mysqli_query($conn, "
      <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
 <body class="bg-gray-100 min-h-screen">
+    <div id="mobileOverlay" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
+    <div id="sideNav" class="fixed top-0 left-0 h-screen w-72 bg-blue-900 p-4 overflow-y-auto z-50 transform -translate-x-full transition-transform duration-300 lg:translate-x-0">
+        <?php include 'frontend/navbar_admin.php'; ?>
+        <div class="mt-4 pt-3 border-t border-blue-700 lg:hidden">
+            <button id="closeSidebar" type="button" class="w-full bg-white text-blue-900 font-semibold text-center px-3 py-1 rounded-md">Close</button>
+        </div>
+    </div>
+    
     <div class="lg:hidden p-4 pb-0">
         <button id="menuToggle" type="button" class="inline-flex items-center gap-2 bg-blue-900 text-white px-4 py-2 rounded-md shadow">
             <span class="text-lg leading-none">&#9776;</span>
             <span>Menu</span>
         </button>
     </div>
-    <div class="w-full p-4 md:p-6 flex flex-col lg:flex-row items-stretch lg:items-start gap-4 lg:gap-6">
-        <div id="mobileOverlay" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
-        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:sticky lg:top-4 lg:self-start lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
-            <div class="lg:hidden flex justify-end mb-3">
-                <button id="closeSidebar" type="button" class="bg-white text-blue-900 px-3 py-1 rounded-md font-semibold">Close</button>
-            </div>
-            <?php include 'frontend/navbar_admin.php'; ?>
-        </div>
-        <div class="w-full lg:w-4/5 mt-2">
+    
+    <div class="lg:ml-72 w-full lg:w-[calc(100%-18rem)] p-4 md:p-6 flex flex-col">
             <h1 class="text-3xl font-bold">Admin Dashboard</h1>
             <p class="text-gray-700 mt-1">Welcome, <?php echo htmlspecialchars(trim($admin_name)); ?>. Manage users, products, and orders from one place.</p>
             <?php if ($message !== '') { ?>
@@ -278,20 +285,21 @@ $orders_result = mysqli_query($conn, "
                     </div>
 
                     <div class="bg-white border border-gray-300 rounded-md shadow-sm p-4">
-                        <h2 class="text-xl font-semibold mb-3">Recent Users</h2>
-                        <?php if ($recent_users_result && mysqli_num_rows($recent_users_result) > 0) { ?>
-                            <div class="space-y-3">
-                                <?php while ($u = mysqli_fetch_assoc($recent_users_result)) { ?>
-                                    <div class="border <?php echo ($u['role'] === 'admin') ? 'border-green-400 bg-green-100' : 'border-gray-200'; ?> rounded-md p-2">
-                                        <p class="font-semibold text-sm"><?php echo htmlspecialchars($u['full_name']); ?></p>
-                                        <p class="text-xs text-gray-600"><?php echo htmlspecialchars($u['email']); ?></p>
-                                        <p class="text-xs text-gray-500 mt-1">Role: <?php echo htmlspecialchars($u['role']); ?> | Status: <?php echo htmlspecialchars($u['status']); ?></p>
-                                    </div>
-                                <?php } ?>
+                        <h2 class="text-xl font-semibold mb-3">Order Status Overview</h2>
+                        <div class="space-y-3">
+                            <div class="border border-yellow-200 bg-yellow-50 rounded-md p-3">
+                                <p class="text-sm text-gray-600">Pending Orders</p>
+                                <p class="text-2xl font-bold text-yellow-700 mt-1"><?php echo $pending_orders; ?></p>
                             </div>
-                        <?php } else { ?>
-                            <p class="text-gray-500">No users found.</p>
-                        <?php } ?>
+                            <div class="border border-green-200 bg-green-50 rounded-md p-3">
+                                <p class="text-sm text-gray-600">Ready to Send</p>
+                                <p class="text-2xl font-bold text-green-700 mt-1"><?php echo $ready_orders; ?></p>
+                            </div>
+                            <div class="border border-red-200 bg-red-50 rounded-md p-3">
+                                <p class="text-sm text-gray-600">Cancelled Orders</p>
+                                <p class="text-2xl font-bold text-red-700 mt-1"><?php echo $cancelled_orders; ?></p>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

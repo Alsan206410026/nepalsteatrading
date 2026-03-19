@@ -86,21 +86,22 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
      <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
 <body class="bg-gray-100 min-h-screen">
+    <div id="mobileOverlay" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
+    <div id="sideNav" class="fixed top-0 left-0 h-screen w-72 bg-blue-900 p-4 overflow-y-auto z-50 transform -translate-x-full transition-transform duration-300 lg:translate-x-0">
+        <?php include 'frontend/navbar_user.php'; ?>
+        <div class="mt-4 pt-3 border-t border-blue-700 lg:hidden">
+            <button id="closeSidebar" type="button" class="w-full bg-white text-blue-900 font-semibold text-center px-3 py-1 rounded-md">Close</button>
+        </div>
+    </div>
+    
     <div class="lg:hidden p-4 pb-0">
         <button id="menuToggle" type="button" class="inline-flex items-center gap-2 bg-blue-900 text-white px-4 py-2 rounded-md shadow">
             <span class="text-lg leading-none">&#9776;</span>
             <span>Menu</span>
         </button>
     </div>
-    <div class="w-full p-4 md:p-6 flex flex-col lg:flex-row items-stretch lg:items-start gap-4 lg:gap-6">
-        <div id="mobileOverlay" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
-        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:sticky lg:top-4 lg:self-start lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
-            <div class="lg:hidden flex justify-end mb-3">
-                <button id="closeSidebar" type="button" class="bg-white text-blue-900 px-3 py-1 rounded-md font-semibold">Close</button>
-            </div>
-            <?php include 'frontend/navbar_user.php'; ?>
-        </div>
-        <div class="w-full lg:w-4/5 mt-2">
+    
+    <div class="lg:ml-72 w-full lg:w-[calc(100%-18rem)] p-4 md:p-6 flex flex-col">
             <h1 class="text-2xl font-bold">View Products</h1>
             <?php if (!empty($message)) { ?>
                 <div class="mt-3 mb-3 p-2 rounded-md bg-green-100 text-green-700">
@@ -148,8 +149,7 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
                                     <a href="buy_now.php?pid=<?php echo urlencode($product_token); ?>" class="bg-green-500 text-white px-3 py-1 rounded-md text-center">Buy Now</a>
                                 <?php } ?>
                             </div>
-
-                        </div>   
+                        </div>
                     </div>
                 <?php } ?>
             </div>
@@ -163,8 +163,6 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
     const closeSidebar = document.getElementById('closeSidebar');
     const navLinks = sideNav ? sideNav.querySelectorAll('a') : [];
 
-    if (!menuToggle || !sideNav || !mobileOverlay || !closeSidebar) return;
-
     const openMenu = () => {
         sideNav.classList.remove('-translate-x-full');
         mobileOverlay.classList.remove('hidden');
@@ -177,9 +175,9 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
         document.body.classList.remove('overflow-hidden');
     };
 
-    menuToggle.addEventListener('click', openMenu);
-    closeSidebar.addEventListener('click', closeMenu);
-    mobileOverlay.addEventListener('click', closeMenu);
+    menuToggle?.addEventListener('click', openMenu);
+    closeSidebar?.addEventListener('click', closeMenu);
+    mobileOverlay?.addEventListener('click', closeMenu);
 
     navLinks.forEach((link) => {
         link.addEventListener('click', () => {

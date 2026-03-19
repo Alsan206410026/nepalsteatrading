@@ -79,23 +79,50 @@ $recent_orders = mysqli_query($conn, "
      <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
 <body class="bg-gray-100 min-h-screen">
+    <div id="profileBackdrop" class="hidden fixed inset-0 bg-black/20 z-[45]"></div>
+    <div id="profilePanel" class="hidden fixed right-3 top-20 md:right-6 md:top-24 w-[calc(100%-1.5rem)] max-w-sm bg-white border border-gray-300 rounded-md shadow-xl z-[55]">
+        <div class="flex items-center justify-between p-3 border-b border-gray-200">
+            <h2 class="text-lg font-semibold">My Profile</h2>
+            <button id="closeProfilePanel" type="button" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1 rounded-md">Close</button>
+        </div>
+        <div class="p-4 space-y-3">
+            <p class="text-sm text-gray-600"><span class="font-semibold text-gray-800">Name:</span> <?php echo htmlspecialchars($full_name); ?></p>
+            <p class="text-sm text-gray-600"><span class="font-semibold text-gray-800">Email:</span> <?php echo htmlspecialchars($user['email'] ?? '-'); ?></p>
+            <p class="text-sm text-gray-600"><span class="font-semibold text-gray-800">Phone:</span> <?php echo htmlspecialchars($user['phone'] ?? '-'); ?></p>
+            <p class="text-sm text-gray-600"><span class="font-semibold text-gray-800">Address:</span> <?php echo htmlspecialchars($user['address'] ?? '-'); ?></p>
+        </div>
+    </div>
+
+    <div id="mobileOverlay" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
+    <div id="sideNav" class="fixed top-0 left-0 h-screen w-72 bg-blue-900 p-4 overflow-y-auto z-50 transform -translate-x-full transition-transform duration-300 lg:translate-x-0">
+        <?php include 'frontend/navbar_user.php'; ?>
+        <div class="mt-4 pt-3 border-t border-blue-700 lg:hidden">
+            <button id="closeSidebar" type="button" class="w-full bg-white text-blue-900 font-semibold text-center px-3 py-1 rounded-md">Close</button>
+        </div>
+        <div class="mt-2 pt-3 border-t border-blue-700">
+            <button id="mobileSettingsBtn" type="button" class="w-full bg-white text-blue-900 font-semibold text-center px-3 py-2 rounded-md">⚙ Settings</button>
+        </div>
+    </div>
+    
     <div class="lg:hidden p-4 pb-0">
         <button id="menuToggle" type="button" class="inline-flex items-center gap-2 bg-blue-900 text-white px-4 py-2 rounded-md shadow">
             <span class="text-lg leading-none">&#9776;</span>
             <span>Menu</span>
         </button>
     </div>
-    <div class="w-full p-4 md:p-6 flex flex-col lg:flex-row items-stretch lg:items-start gap-4 lg:gap-6">
-        <div id="mobileOverlay" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
-        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:sticky lg:top-4 lg:self-start lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
-            <div class="lg:hidden flex justify-end mb-3">
-                <button id="closeSidebar" type="button" class="bg-white text-blue-900 px-3 py-1 rounded-md font-semibold">Close</button>
+    
+    <div class="lg:ml-72 w-full lg:w-[calc(100%-18rem)] p-4 md:p-6 flex flex-col">
+        <div>
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h1 class="text-3xl font-bold">User Dashboard</h1>
+                    <p class="text-gray-700 mt-1">Welcome, <?php echo htmlspecialchars($full_name); ?>. Track your shopping activity and manage your account here.</p>
+                </div>
+                <button id="topSettingsBtn" type="button" class="hidden lg:inline-flex shrink-0 items-center gap-2 bg-white border border-gray-300 text-gray-800 px-3 py-2 rounded-md shadow-sm hover:bg-gray-50">
+                    <span class="text-lg leading-none">⚙</span>
+                    <span class="font-semibold">Settings</span>
+                </button>
             </div>
-            <?php include 'frontend/navbar_user.php'; ?>
-        </div>
-        <div class="w-full lg:w-4/5 mt-2">
-            <h1 class="text-3xl font-bold">User Dashboard</h1>
-            <p class="text-gray-700 mt-1">Welcome, <?php echo htmlspecialchars($full_name); ?>. Track your shopping activity and manage your account here.</p>
 
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mt-6">
                 <div class="bg-white rounded-md border border-gray-300 p-4 shadow-sm">
@@ -167,11 +194,32 @@ $recent_orders = mysqli_query($conn, "
                     </div>
 
                     <div class="bg-white border border-gray-300 rounded-md shadow-sm p-4">
-                        <h2 class="text-xl font-semibold mb-3">My Profile</h2>
-                        <p class="text-sm text-gray-600"><span class="font-semibold text-gray-800">Name:</span> <?php echo htmlspecialchars($full_name); ?></p>
-                        <p class="text-sm text-gray-600 mt-2"><span class="font-semibold text-gray-800">Email:</span> <?php echo htmlspecialchars($user['email'] ?? '-'); ?></p>
-                        <p class="text-sm text-gray-600 mt-2"><span class="font-semibold text-gray-800">Phone:</span> <?php echo htmlspecialchars($user['phone'] ?? '-'); ?></p>
-                        <p class="text-sm text-gray-600 mt-2"><span class="font-semibold text-gray-800">Address:</span> <?php echo htmlspecialchars($user['address'] ?? '-'); ?></p>
+                        <div class="bg-white rounded-lg shadow-md p-5 border border-gray-200">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wide">Tea Brewing Guide</h3>
+                                <div class="text-2xl">☕</div>
+                            </div>
+                            
+                            <div class="space-y-3">
+                                <div class="bg-cyan-50 rounded-lg p-3 border border-cyan-200">
+                                    <p class="text-xs font-semibold text-cyan-900 uppercase tracking-wide mb-1">Water Temperature</p>
+                                    <p class="text-sm text-cyan-900 font-bold">70-80°C for Green Tea</p>
+                                    <p class="text-xs text-cyan-800 mt-1">Prevents bitter taste and preserves nutrients</p>
+                                </div>
+                                
+                                <div class="bg-amber-50 rounded-lg p-3 border border-amber-200">
+                                    <p class="text-xs font-semibold text-amber-900 uppercase tracking-wide mb-1">Brewing Time</p>
+                                    <p class="text-sm text-amber-900 font-bold">3-5 Minutes</p>
+                                    <p class="text-xs text-amber-800 mt-1">Steep longer for stronger flavor</p>
+                                </div>
+                                
+                                <div class="bg-green-50 rounded-lg p-3 border border-green-200">
+                                    <p class="text-xs font-semibold text-green-900 uppercase tracking-wide mb-1">Storage Tip</p>
+                                    <p class="text-sm text-green-900 font-bold">Airtight Container</p>
+                                    <p class="text-xs text-green-800 mt-1">Keep away from light and moisture</p>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -184,8 +232,11 @@ $recent_orders = mysqli_query($conn, "
     const mobileOverlay = document.getElementById('mobileOverlay');
     const closeSidebar = document.getElementById('closeSidebar');
     const navLinks = sideNav ? sideNav.querySelectorAll('a') : [];
-
-    if (!menuToggle || !sideNav || !mobileOverlay || !closeSidebar) return;
+    const topSettingsBtn = document.getElementById('topSettingsBtn');
+    const mobileSettingsBtn = document.getElementById('mobileSettingsBtn');
+    const profilePanel = document.getElementById('profilePanel');
+    const profileBackdrop = document.getElementById('profileBackdrop');
+    const closeProfilePanel = document.getElementById('closeProfilePanel');
 
     const openMenu = () => {
         sideNav.classList.remove('-translate-x-full');
@@ -199,9 +250,34 @@ $recent_orders = mysqli_query($conn, "
         document.body.classList.remove('overflow-hidden');
     };
 
-    menuToggle.addEventListener('click', openMenu);
-    closeSidebar.addEventListener('click', closeMenu);
-    mobileOverlay.addEventListener('click', closeMenu);
+    const openProfile = () => {
+        if (!profilePanel || !profileBackdrop) return;
+        profilePanel.classList.remove('hidden');
+        profileBackdrop.classList.remove('hidden');
+    };
+
+    const closeProfile = () => {
+        if (!profilePanel || !profileBackdrop) return;
+        profilePanel.classList.add('hidden');
+        profileBackdrop.classList.add('hidden');
+    };
+
+    const toggleProfile = () => {
+        if (!profilePanel) return;
+        if (profilePanel.classList.contains('hidden')) {
+            openProfile();
+        } else {
+            closeProfile();
+        }
+    };
+
+    menuToggle?.addEventListener('click', openMenu);
+    closeSidebar?.addEventListener('click', closeMenu);
+    mobileOverlay?.addEventListener('click', closeMenu);
+    profileBackdrop?.addEventListener('click', closeProfile);
+    closeProfilePanel?.addEventListener('click', closeProfile);
+    topSettingsBtn?.addEventListener('click', toggleProfile);
+    mobileSettingsBtn?.addEventListener('click', toggleProfile);
 
     navLinks.forEach((link) => {
         link.addEventListener('click', () => {
@@ -209,6 +285,12 @@ $recent_orders = mysqli_query($conn, "
                 closeMenu();
             }
         });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closeProfile();
+        }
     });
 })();
 </script>
