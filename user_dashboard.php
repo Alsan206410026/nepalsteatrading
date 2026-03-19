@@ -203,14 +203,19 @@ $recent_orders = mysqli_query($conn, "
                             <div class="space-y-3">
                                 <div class="bg-cyan-50 rounded-lg p-3 border border-cyan-200">
                                     <p class="text-xs font-semibold text-cyan-900 uppercase tracking-wide mb-1">Water Temperature</p>
-                                    <p class="text-sm text-cyan-900 font-bold">70-80°C for Green Tea</p>
-                                    <p class="text-xs text-cyan-800 mt-1">Prevents bitter taste and preserves nutrients</p>
+                                    <div class="text-sm text-cyan-900 font-bold leading-6">
+                                        <p>Green Tea: 70-80°C</p>
+                                        <p>White Tea: 70-80°C</p>
+                                        <p>Oolong Tea: 85-90°C</p>
+                                        <p>Black Tea: 95-100°C</p>
+                                        <p>Herbal Tea: 95-100°C</p>
+                                    </div>
                                 </div>
                                 
                                 <div class="bg-amber-50 rounded-lg p-3 border border-amber-200">
                                     <p class="text-xs font-semibold text-amber-900 uppercase tracking-wide mb-1">Brewing Time</p>
                                     <p class="text-sm text-amber-900 font-bold">3-5 Minutes</p>
-                                    <p class="text-xs text-amber-800 mt-1">Steep longer for stronger flavor</p>
+                                    <p class="text-xs text-amber-800 mt-1">Keep tea in hot water longer for stronger flavor</p>
                                 </div>
                                 
                                 <div class="bg-green-50 rounded-lg p-3 border border-green-200">
