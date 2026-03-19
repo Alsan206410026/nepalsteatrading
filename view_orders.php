@@ -14,6 +14,18 @@ if ($_SESSION['role'] !== 'user') {
 
 $user_id = (int)$_SESSION['user_id'];
 
+function makeFakeId($prefix, $real_id) {
+	$number = ((int)$real_id * 63) + 6;
+	return $prefix . str_pad((string)$number, 4, '0', STR_PAD_LEFT);
+}
+
+function encodeOrderToken($order_id, $user_id) {
+	$raw = ((int)$order_id * 97) + ((int)$user_id * 13) + 7;
+	return strtoupper(base_convert((string)$raw, 10, 36));
+}
+
+$display_user_code = makeFakeId('UC', $user_id);
+
 mysqli_query($conn, "CREATE TABLE IF NOT EXISTS orders (
 	id INT AUTO_INCREMENT PRIMARY KEY,
 	user_id INT NOT NULL,
@@ -115,7 +127,7 @@ if (isset($_GET['delete_status'])) {
 
 
 $notifications_result = mysqli_query($conn, "
-	SELECT n.id, n.order_id, n.message, n.is_read, n.created_at, p.product_name
+	SELECT n.id, n.order_id, n.message, n.is_read, n.created_at, p.id AS product_id, p.product_name
 	FROM order_notifications n
 	LEFT JOIN orders o ON o.id = n.order_id
 	LEFT JOIN products p ON p.id = o.product_id
@@ -130,6 +142,12 @@ if ($notifications_result) {
 		if ((int)$n['is_read'] === 0) {
 			$unread_notifications += 1;
 		}
+		$display_order_code = makeFakeId('OD', (int)$n['order_id']);
+		$display_product_code = !empty($n['product_id']) ? makeFakeId('PR', (int)$n['product_id']) : 'PR0000';
+		$message_with_fake_id = preg_replace('/Order\s*#\d+/i', 'Order #' . $display_order_code, (string)$n['message']);
+		$n['display_order_code'] = $display_order_code;
+		$n['display_product_code'] = $display_product_code;
+		$n['display_message'] = $message_with_fake_id;
 		$notifications[] = $n;
 	}
 }
@@ -137,6 +155,7 @@ if ($notifications_result) {
 $orders_result = mysqli_query($conn, "
 	SELECT
 		o.id AS order_id,
+		p.id AS product_id,
 		p.product_name,
 		p.image,
 		o.unit_price,
@@ -181,6 +200,7 @@ $orders_result = mysqli_query($conn, "
 				<div>
 					<h1 class="text-2xl font-bold">My Orders</h1>
 					<p class="text-gray-700">These are only your orders from this website.</p>
+					<p class="text-sm text-gray-600 mt-1">User Code: <?php echo htmlspecialchars($display_user_code); ?></p>
 				</div>
 				<div class="relative" id="notificationWrap">
 					<button id="notificationBtn" type="button" class="relative bg-white border border-gray-300 rounded-md px-3 py-2 shadow-sm">
@@ -199,8 +219,8 @@ $orders_result = mysqli_query($conn, "
 							<?php if (!empty($notifications)) { ?>
 								<?php foreach ($notifications as $n) { ?>
 									<div class="p-3 border-b border-gray-100 <?php echo ((int)$n['is_read'] === 0) ? 'bg-red-50' : 'bg-white'; ?>">
-										<p class="text-sm font-semibold text-gray-800">Order #<?php echo $n['order_id']; ?><?php if (!empty($n['product_name'])) { ?> - <?php echo htmlspecialchars($n['product_name']); ?><?php } ?></p>
-										<p class="text-sm text-gray-700 mt-1"><?php echo htmlspecialchars($n['message']); ?></p>
+										<p class="text-sm font-semibold text-gray-800">Order #<?php echo htmlspecialchars($n['display_order_code']); ?> | Product #<?php echo htmlspecialchars($n['display_product_code']); ?><?php if (!empty($n['product_name'])) { ?> - <?php echo htmlspecialchars($n['product_name']); ?><?php } ?></p>
+										<p class="text-sm text-gray-700 mt-1"><?php echo htmlspecialchars($n['display_message']); ?></p>
 										<div class="mt-2 flex items-center justify-between">
 											<span class="text-xs text-gray-500"><?php echo $n['created_at']; ?></span>
 											<?php if ((int)$n['is_read'] === 0) { ?>
@@ -229,6 +249,7 @@ $orders_result = mysqli_query($conn, "
 					<thead>
 						<tr class="bg-gray-200">
 							<th class="text-left p-3 border border-gray-300">Order ID</th>
+							<th class="text-left p-3 border border-gray-300">Product ID</th>
 							<th class="text-left p-3 border border-gray-300">Product</th>
 							<th class="text-left p-3 border border-gray-300">Image</th>
 							<th class="text-left p-3 border border-gray-300">Unit Price</th>
@@ -245,6 +266,9 @@ $orders_result = mysqli_query($conn, "
 								<?php 
 									$is_delivered = (int)$order['is_delivered'];
 									$is_cancelled = !empty($order['cancel_reason']);
+									$display_order_code = makeFakeId('OD', (int)$order['order_id']);
+									$display_product_code = makeFakeId('PR', (int)$order['product_id']);
+									$order_token = encodeOrderToken((int)$order['order_id'], $user_id);
 									$row_class = 'hover:bg-gray-50';
 									if ($is_delivered === 1) {
 										$row_class = 'bg-green-100';
@@ -253,7 +277,8 @@ $orders_result = mysqli_query($conn, "
 									}
 								?>
 								<tr class="<?php echo $row_class; ?>">
-									<td class="p-3 border border-gray-300"><?php echo $order['order_id']; ?></td>
+									<td class="p-3 border border-gray-300"><?php echo htmlspecialchars($display_order_code); ?></td>
+									<td class="p-3 border border-gray-300"><?php echo htmlspecialchars($display_product_code); ?></td>
 									<td class="p-3 border border-gray-300"><?php echo htmlspecialchars($order['product_name']); ?></td>
 									<td class="p-3 border border-gray-300">
 										<img src="upload/product/<?php echo htmlspecialchars($order['image']); ?>" alt="<?php echo htmlspecialchars($order['product_name']); ?>" class="w-14 h-14 object-cover rounded-md">
@@ -275,10 +300,10 @@ $orders_result = mysqli_query($conn, "
 										<div class="flex flex-col sm:flex-row gap-2">
 											<?php if ($is_cancelled || $is_delivered === 1) { ?>
 												<!-- Order is completed (either delivered or cancelled) - allow delete from history -->
-												<a href="view_orders_product_history_delete.php?id=<?php echo $order['order_id']; ?>" onclick="return confirm('Delete this order from history?');" class="inline-block px-2 py-1 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs">Delete History</a>
+												<a href="view_orders_product_history_delete.php?oid=<?php echo urlencode($order_token); ?>" onclick="return confirm('Delete this order from history?');" class="inline-block px-2 py-1 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs">Delete History</a>
 											<?php } else { ?>
 												<!-- Order is pending - only allow cancel, not delete yet -->
-												<a href="view_orders_cancel.php?id=<?php echo $order['order_id']; ?>" onclick="return confirm('Cancel this order?');" class="inline-block px-2 py-1 rounded-md bg-orange-500 hover:bg-orange-600 text-white text-xs">Cancel</a>
+												<a href="view_orders_cancel.php?oid=<?php echo urlencode($order_token); ?>" onclick="return confirm('Cancel this order?');" class="inline-block px-2 py-1 rounded-md bg-orange-500 hover:bg-orange-600 text-white text-xs">Cancel</a>
 											<?php } ?>
 										</div>
 									</td>
@@ -286,7 +311,7 @@ $orders_result = mysqli_query($conn, "
 							<?php } ?>
 						<?php } else { ?>
 							<tr>
-								<td colspan="9" class="p-3 border border-gray-300 text-center text-gray-500">You have not ordered any products yet.</td>
+								<td colspan="10" class="p-3 border border-gray-300 text-center text-gray-500">You have not ordered any products yet.</td>
 							</tr>
 						<?php } ?>
 					</tbody>

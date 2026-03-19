@@ -12,13 +12,39 @@ if ($_SESSION['role'] !== 'user') {
     exit;
 }
 
-if (!isset($_GET['id'])) {
+function decodeOrderToken($token, $user_id) {
+    if (!is_string($token) || $token === '') {
+        return 0;
+    }
+
+    $raw = base_convert(strtolower($token), 36, 10);
+    if (!is_numeric($raw)) {
+        return 0;
+    }
+
+    $raw_int = (int)$raw;
+    $candidate = $raw_int - (((int)$user_id * 13) + 7);
+    if ($candidate <= 0 || ($candidate % 97) !== 0) {
+        return 0;
+    }
+
+    return (int)($candidate / 97);
+}
+
+if (!isset($_GET['oid']) && !isset($_GET['id'])) {
     header("Location: view_orders.php?delete_status=invalid");
     exit;
 }
 
-$order_id = (int)$_GET['id'];
 $user_id = (int)$_SESSION['user_id'];
+$order_id = 0;
+
+if (isset($_GET['oid'])) {
+    $order_id = decodeOrderToken($_GET['oid'], $user_id);
+} elseif (isset($_GET['id'])) {
+    // Legacy fallback for old links.
+    $order_id = (int)$_GET['id'];
+}
 
 if ($order_id <= 0) {
     header("Location: view_orders.php?delete_status=invalid");

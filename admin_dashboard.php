@@ -109,6 +109,7 @@ $recent_users_result = mysqli_query($conn, "
 $orders_result = mysqli_query($conn, "
     SELECT 
         o.id AS order_id,
+        p.id AS product_id,
         p.product_name,
         p.image,
         o.unit_price,
@@ -191,6 +192,7 @@ $orders_result = mysqli_query($conn, "
                     <thead>
                         <tr class="bg-gray-200">
                             <th class="text-left p-3 border border-gray-300">Order ID</th>
+                            <th class="text-left p-3 border border-gray-300">Product ID</th>
                             <th class="text-left p-3 border border-gray-300">Product Name</th>
                             <th class="text-left p-3 border border-gray-300">Unit Price</th>
                             <th class="text-left p-3 border border-gray-300">Quantity</th>
@@ -219,6 +221,7 @@ $orders_result = mysqli_query($conn, "
                                 ?>
                                 <tr class="<?php echo $row_class; ?>">
                                     <td class="p-3 border border-gray-300"><?php echo $order['order_id']; ?></td>
+                                    <td class="p-3 border border-gray-300"><?php echo $order['product_id']; ?></td>
                                     <td class="p-3 border border-gray-300"><?php echo htmlspecialchars($order['product_name']); ?></td>
                                     <td class="p-3 border border-gray-300">Rs.<?php echo number_format($order['unit_price'], 2); ?></td>
                                     <td class="p-3 border border-gray-300 font-semibold text-center"><?php echo $order['quantity']; ?></td>
@@ -256,7 +259,7 @@ $orders_result = mysqli_query($conn, "
                             <?php } ?>
                         <?php } else { ?>
                             <tr>
-                                <td colspan="12" class="p-3 border border-gray-300 text-center text-gray-500">No orders yet.</td>
+                                <td colspan="13" class="p-3 border border-gray-300 text-center text-gray-500">No orders yet.</td>
                             </tr>
                         <?php } ?>
                     </tbody>
