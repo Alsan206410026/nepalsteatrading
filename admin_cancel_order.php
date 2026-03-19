@@ -55,35 +55,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // Update order with cancel reason
         $user_id = (int)$order['user_id'];
-        $update_stmt = mysqli_prepare($conn, "UPDATE orders SET cancel_reason = ?, is_delivered = 2 WHERE id = ?");
-        if ($update_stmt) {
-            $cancelled_status = 2; // Mark as cancelled
-            mysqli_stmt_bind_param($update_stmt, 'si', $cancel_reason, $order_id);
-            if (mysqli_stmt_execute($update_stmt)) {
-                // Delete existing notifications for this order
-                $delete_notif_stmt = mysqli_prepare($conn, "DELETE FROM order_notifications WHERE order_id = ?");
-                if ($delete_notif_stmt) {
-                    mysqli_stmt_bind_param($delete_notif_stmt, 'i', $order_id);
-                    mysqli_stmt_execute($delete_notif_stmt);
-                    mysqli_stmt_close($delete_notif_stmt);
-                }
+        $cancel_reason_safe = mysqli_real_escape_string($conn, $cancel_reason);
+        $notification_message_safe = mysqli_real_escape_string($conn, $notification_message);
+        $updated = mysqli_query($conn, "UPDATE orders SET cancel_reason = '{$cancel_reason_safe}', is_delivered = 2 WHERE id = {$order_id}");
 
-                // Insert new cancellation notification
-                $notify_stmt = mysqli_prepare($conn, "INSERT INTO order_notifications (user_id, order_id, message, is_read) VALUES (?, ?, ?, 0)");
-                if ($notify_stmt) {
-                    mysqli_stmt_bind_param($notify_stmt, 'iis', $user_id, $order_id, $notification_message);
-                    mysqli_stmt_execute($notify_stmt);
-                    mysqli_stmt_close($notify_stmt);
-                }
+        if ($updated) {
+            // Delete existing notifications for this order
+            mysqli_query($conn, "DELETE FROM order_notifications WHERE order_id = {$order_id}");
 
-                mysqli_stmt_close($update_stmt);
-                header("Location: admin_dashboard.php?cancel_status=success");
-                exit;
-            } else {
-                $message = 'Error cancelling order: ' . mysqli_error($conn);
-                $messagetype = 'error';
-            }
-            mysqli_stmt_close($update_stmt);
+            // Insert new cancellation notification
+            mysqli_query($conn, "INSERT INTO order_notifications (user_id, order_id, message, is_read) VALUES ({$user_id}, {$order_id}, '{$notification_message_safe}', 0)");
+
+            header("Location: admin_dashboard.php?cancel_status=success");
+            exit;
+        } else {
+            $message = 'Error cancelling order: ' . mysqli_error($conn);
+            $messagetype = 'error';
         }
     }
 }

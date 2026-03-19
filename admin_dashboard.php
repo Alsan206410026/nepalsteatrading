@@ -59,36 +59,23 @@ $admin_name = (isset($_SESSION['first_name']) ? $_SESSION['first_name'] : 'Admin
 if (isset($_GET['toggle_delivery'])) {
     $order_id = (int)$_GET['toggle_delivery'];
     if ($order_id > 0) {
-        $current_stmt = mysqli_prepare($conn, "SELECT user_id, is_delivered, cancel_reason FROM orders WHERE id = ? AND deleted_by_admin = 0");
-        if ($current_stmt) {
-            mysqli_stmt_bind_param($current_stmt, 'i', $order_id);
-            mysqli_stmt_execute($current_stmt);
-            $current_result = mysqli_stmt_get_result($current_stmt);
-            $current_order = mysqli_fetch_assoc($current_result);
-            mysqli_stmt_close($current_stmt);
+        $current_result = mysqli_query($conn, "SELECT user_id, is_delivered, cancel_reason FROM orders WHERE id = {$order_id} AND deleted_by_admin = 0");
+        $current_order = $current_result ? mysqli_fetch_assoc($current_result) : null;
 
-            if ($current_order) {
-                $is_delivered = (int)$current_order['is_delivered'] === 1;
-                $is_cancelled = !empty($current_order['cancel_reason']);
+        if ($current_order) {
+            $is_delivered = (int)$current_order['is_delivered'] === 1;
+            $is_cancelled = !empty($current_order['cancel_reason']);
 
-                // One-way delivery action: only pending orders can be marked as delivered.
-                if (!$is_delivered && !$is_cancelled) {
-                    $toggle_stmt = mysqli_prepare($conn, "UPDATE orders SET is_delivered = 1 WHERE id = ?");
-                    if ($toggle_stmt) {
-                        mysqli_stmt_bind_param($toggle_stmt, 'i', $order_id);
-                        mysqli_stmt_execute($toggle_stmt);
-                        mysqli_stmt_close($toggle_stmt);
-                    }
+            // One-way delivery action: only pending orders can be marked as delivered.
+            if (!$is_delivered && !$is_cancelled) {
+                mysqli_query($conn, "UPDATE orders SET is_delivered = 1 WHERE id = {$order_id}");
 
-                    $notify_message = 'Order #' . $order_id . ' is ready to send.';
-                    $notify_stmt = mysqli_prepare($conn, "INSERT INTO order_notifications (user_id, order_id, message, is_read) VALUES (?, ?, ?, 0) ON DUPLICATE KEY UPDATE message = VALUES(message), is_read = 0, created_at = CURRENT_TIMESTAMP");
-                    if ($notify_stmt) {
-                        $notify_user_id = (int)$current_order['user_id'];
-                        mysqli_stmt_bind_param($notify_stmt, 'iis', $notify_user_id, $order_id, $notify_message);
-                        mysqli_stmt_execute($notify_stmt);
-                        mysqli_stmt_close($notify_stmt);
-                    }
-                }
+                $notify_user_id = (int)$current_order['user_id'];
+                $notify_message = 'Order #' . $order_id . ' is ready to send.';
+                $notify_message_safe = mysqli_real_escape_string($conn, $notify_message);
+
+                mysqli_query($conn, "DELETE FROM order_notifications WHERE user_id = {$notify_user_id} AND order_id = {$order_id}");
+                mysqli_query($conn, "INSERT INTO order_notifications (user_id, order_id, message, is_read) VALUES ({$notify_user_id}, {$order_id}, '{$notify_message_safe}', 0)");
             }
         }
     }

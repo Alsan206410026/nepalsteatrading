@@ -61,24 +61,14 @@ mysqli_query($conn, "CREATE TABLE IF NOT EXISTS order_notifications (
 if (isset($_GET['read_notification'])) {
 	$notification_id = (int)$_GET['read_notification'];
 	if ($notification_id > 0) {
-		$read_stmt = mysqli_prepare($conn, "UPDATE order_notifications SET is_read = 1 WHERE id = ? AND user_id = ?");
-		if ($read_stmt) {
-			mysqli_stmt_bind_param($read_stmt, 'ii', $notification_id, $user_id);
-			mysqli_stmt_execute($read_stmt);
-			mysqli_stmt_close($read_stmt);
-		}
+		mysqli_query($conn, "UPDATE order_notifications SET is_read = 1 WHERE id = {$notification_id} AND user_id = {$user_id}");
 	}
 	header("Location: view_orders.php");
 	exit;
 }
 
 if (isset($_GET['read_all_notifications'])) {
-	$read_all_stmt = mysqli_prepare($conn, "UPDATE order_notifications SET is_read = 1 WHERE user_id = ? AND is_read = 0");
-	if ($read_all_stmt) {
-		mysqli_stmt_bind_param($read_all_stmt, 'i', $user_id);
-		mysqli_stmt_execute($read_all_stmt);
-		mysqli_stmt_close($read_all_stmt);
-	}
+	mysqli_query($conn, "UPDATE order_notifications SET is_read = 1 WHERE user_id = {$user_id} AND is_read = 0");
 	header("Location: view_orders.php");
 	exit;
 }
@@ -123,17 +113,15 @@ if (isset($_GET['delete_status'])) {
 	}
 }
 
-$notifications_stmt = mysqli_prepare($conn, "
+
+$notifications_result = mysqli_query($conn, "
 	SELECT n.id, n.order_id, n.message, n.is_read, n.created_at, p.product_name
 	FROM order_notifications n
 	LEFT JOIN orders o ON o.id = n.order_id
 	LEFT JOIN products p ON p.id = o.product_id
-	WHERE n.user_id = ?
+	WHERE n.user_id = {$user_id}
 	ORDER BY n.id DESC
 ");
-mysqli_stmt_bind_param($notifications_stmt, 'i', $user_id);
-mysqli_stmt_execute($notifications_stmt);
-$notifications_result = mysqli_stmt_get_result($notifications_stmt);
 
 $notifications = [];
 $unread_notifications = 0;
@@ -145,9 +133,8 @@ if ($notifications_result) {
 		$notifications[] = $n;
 	}
 }
-mysqli_stmt_close($notifications_stmt);
 
-$stmt = mysqli_prepare($conn, "
+$orders_result = mysqli_query($conn, "
 	SELECT
 		o.id AS order_id,
 		p.product_name,
@@ -160,13 +147,9 @@ $stmt = mysqli_prepare($conn, "
 		o.created_at
 	FROM orders o
 	INNER JOIN products p ON p.id = o.product_id
-	WHERE o.user_id = ? AND o.deleted_by_user = 0
+	WHERE o.user_id = {$user_id} AND o.deleted_by_user = 0
 	ORDER BY o.id DESC
 ");
-
-mysqli_stmt_bind_param($stmt, 'i', $user_id);
-mysqli_stmt_execute($stmt);
-$orders_result = mysqli_stmt_get_result($stmt);
 ?>
 
 <!DOCTYPE html>
@@ -368,7 +351,6 @@ $orders_result = mysqli_stmt_get_result($stmt);
 </body>
 </html>
 <?php
-mysqli_stmt_close($stmt);
 mysqli_close($conn);
 ?>
 
