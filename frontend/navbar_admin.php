@@ -25,6 +25,7 @@ if ($_SESSION['role'] !== 'admin') {
                 <li><a href="admin_dashboard.php" class="block bg-blue-700 hover:bg-blue-600 rounded-lg p-3 transition text-white font-semibold">Dashboard</a></li>
                 <li><a href="manage_products.php" class="block bg-blue-700 hover:bg-blue-600 rounded-lg p-3 transition text-white font-semibold">Manage Products</a></li>
                 <li><a href="manage_users.php" class="block bg-blue-700 hover:bg-blue-600 rounded-lg p-3 transition text-white font-semibold">Manage Users</a></li>
+                <li><a href="index.php" class="block bg-amber-600 hover:bg-amber-500 rounded-lg p-3 transition text-white font-semibold">Home Page</a></li>
                 <li><a href="logout.php" class="block bg-red-600 hover:bg-red-700 rounded-lg p-3 transition text-white font-semibold">Logout</a></li>
             </ul>
         </nav>

@@ -50,7 +50,7 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
                     <p class="text-gray-700 text-lg leading-relaxed mb-8">
                         From Ilam's organic farms to your cup, our teas are a testament to Nepal's purest flavors — grown amidst serene landscapes, steeped in rich heritage.
                     </p>
-                    <a href="#products" class="inline-block px-8 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition font-semibold">Explore Our Collection</a>
+                    <a href="view_more.php" class="inline-block px-8 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition font-semibold">Explore More About Us</a>
                 </div>
                 <!-- Right: Image -->
                 <div class="flex justify-center">
