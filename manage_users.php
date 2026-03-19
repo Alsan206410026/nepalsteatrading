@@ -26,11 +26,21 @@ $result = mysqli_query($conn, "SELECT id, CONCAT(first_name, ' ', last_name) AS 
      <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
 <body class="bg-gray-100 min-h-screen">
-    <div class="w-full p-6 flex items-start gap-6">
-        <div class="w-1/5 h-screen bg-blue-900 p-4 rounded-md">
+    <div class="lg:hidden p-4 pb-0">
+        <button id="menuToggle" type="button" class="inline-flex items-center gap-2 bg-blue-900 text-white px-4 py-2 rounded-md shadow">
+            <span class="text-lg leading-none">&#9776;</span>
+            <span>Menu</span>
+        </button>
+    </div>
+    <div class="w-full p-4 md:p-6 flex flex-col lg:flex-row items-stretch lg:items-start gap-4 lg:gap-6">
+        <div id="mobileOverlay" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
+        <div id="sideNav" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85%] bg-blue-900 p-4 rounded-r-md transform -translate-x-full transition-transform duration-300 lg:static lg:translate-x-0 lg:h-auto lg:w-1/5 lg:rounded-md">
+            <div class="lg:hidden flex justify-end mb-3">
+                <button id="closeSidebar" type="button" class="bg-white text-blue-900 px-3 py-1 rounded-md font-semibold">Close</button>
+            </div>
             <?php include 'frontend/navbar_admin.php'; ?>
         </div>
-        <div class="w-4/5 mt-2">
+        <div class="w-full lg:w-4/5 mt-2">
             <h1 class="text-2xl font-bold">Manage Users</h1>
             <p>Welcome to the user management page. Here you can view, edit, and delete user accounts.</p>
             <?php if ($message !== '') { ?>
@@ -63,9 +73,11 @@ $result = mysqli_query($conn, "SELECT id, CONCAT(first_name, ' ', last_name) AS 
                             <td class="p-3 border border-gray-300"><?php echo $row['role']; ?></td>
                             <td class="p-3 border border-gray-300"><?php echo $row['status']; ?></td>
                            
-                            <td class="flex gap-2 p-3 border border-gray-300">
-                                <a href="users_edit.php?id=<?php echo $row['id']; ?>" class="bg-blue-500 text-white px-3 py-1 rounded-md">Edit</a>
-                                <a href="users_delete.php?id=<?php echo $row['id']; ?>" class="bg-red-500 text-white px-3 py-1 rounded-md">Delete</a>
+                            <td class="p-3 border border-gray-300">
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <a href="users_edit.php?id=<?php echo $row['id']; ?>" class="bg-blue-500 text-white px-3 py-1 rounded-md text-center">Edit</a>
+                                    <a href="users_delete.php?id=<?php echo $row['id']; ?>" class="bg-red-500 text-white px-3 py-1 rounded-md text-center">Delete</a>
+                                </div>
                             </td>
                         </tr>
                     <?php } ?>
@@ -74,5 +86,43 @@ $result = mysqli_query($conn, "SELECT id, CONCAT(first_name, ' ', last_name) AS 
             </div>
         </div>
     </div>
+<script>
+(function () {
+    const menuToggle = document.getElementById('menuToggle');
+    const sideNav = document.getElementById('sideNav');
+    const mobileOverlay = document.getElementById('mobileOverlay');
+    const closeSidebar = document.getElementById('closeSidebar');
+    const navLinks = sideNav ? sideNav.querySelectorAll('a') : [];
+
+    if (!menuToggle || !sideNav || !mobileOverlay || !closeSidebar) return;
+
+    const openMenu = () => {
+        sideNav.classList.remove('-translate-x-full');
+        mobileOverlay.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+    };
+
+    const closeMenu = () => {
+        sideNav.classList.add('-translate-x-full');
+        mobileOverlay.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+    };
+
+    menuToggle.addEventListener('click', openMenu);
+    closeSidebar.addEventListener('click', closeMenu);
+    mobileOverlay.addEventListener('click', closeMenu);
+
+    navLinks.forEach((link) => {
+        link.addEventListener('click', () => {
+            if (window.innerWidth < 1024) {
+                closeMenu();
+            }
+        });
+    });
+})();
+</script>
 </body>
 </html>
+
+
+

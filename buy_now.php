@@ -136,8 +136,8 @@ if (isset($_POST['confirm'])) {
     <title>Buy Now</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
-<body class="bg-gray-100 min-h-screen">
-    <div class="max-w-2xl mx-auto mt-10 bg-white border border-gray-300 rounded-md shadow-md p-6">
+<body class="bg-gray-100 min-h-screen p-4 sm:p-6">
+    <div class="max-w-2xl mx-auto mt-4 sm:mt-10 bg-white border border-gray-300 rounded-md shadow-md p-4 sm:p-6">
         <h1 class="text-2xl font-bold mb-3">Confirm Purchase</h1>
         <p class="text-gray-700 mb-4">Do you really want to buy this product?</p>
 
