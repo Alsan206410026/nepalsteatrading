@@ -58,7 +58,17 @@ function initializeDatabase($conn) {
         FOREIGN KEY (product_id) REFERENCES products(id)
     )");
 
-    
+    // Order notifications table
+    mysqli_query($conn, "CREATE TABLE IF NOT EXISTS order_notifications (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        order_id INT NOT NULL,
+        message TEXT NOT NULL,
+        is_read TINYINT(1) DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id),
+        FOREIGN KEY (order_id) REFERENCES orders(id)
+    )");
 
     // Add missing columns to products table if needed
     $stock_column = mysqli_query($conn, "SHOW COLUMNS FROM products LIKE 'stock'");
