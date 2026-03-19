@@ -126,7 +126,7 @@ if (isset($_POST['submit'])) {
     <div class="w-full max-w-xl p-4 sm:p-6 rounded-xl sm:rounded-2xl shadow-xl tea-card relative z-10 my-4 sm:my-8">
        <div class="flex items-start justify-between gap-4 mb-5">
             <div>
-                <p class="text-xs tracking-[0.25em] uppercase text-emerald-700 font-bold">Tea Vibes</p>
+                <p class="text-xs tracking-[0.25em] uppercase text-emerald-700 font-bold">Nepal's Tea Trading</p>
                 <h1 class="tea-title text-3xl text-amber-900">Create Account</h1>
                 <p class="text-sm text-gray-700 mt-1">Join and start ordering your favorite tea picks.</p>
             </div>
