@@ -99,16 +99,23 @@ $total_products = (int)mysqli_fetch_assoc($products_count_result)['c'];
 $total_orders = (int)mysqli_fetch_assoc($orders_count_result)['c'];
 $total_revenue = (float)mysqli_fetch_assoc($revenue_result)['total'];
 
-$recent_users_result = mysqli_query($conn, "
-    SELECT id, CONCAT(first_name, ' ', last_name) AS full_name, email, role, status
-    FROM users
-    ORDER BY id DESC
-    LIMIT 5
+$order_status_result = mysqli_query($conn, "
+    SELECT
+        SUM(CASE WHEN deleted_by_admin = 0 AND is_delivered = 0 AND (cancel_reason IS NULL OR TRIM(cancel_reason) = '') THEN 1 ELSE 0 END) AS pending_orders,
+        SUM(CASE WHEN deleted_by_admin = 0 AND is_delivered = 1 AND (cancel_reason IS NULL OR TRIM(cancel_reason) = '') THEN 1 ELSE 0 END) AS ready_orders,
+        SUM(CASE WHEN deleted_by_admin = 0 AND (cancel_reason IS NOT NULL AND TRIM(cancel_reason) <> '') THEN 1 ELSE 0 END) AS cancelled_orders
+    FROM orders
 ");
+$order_status = $order_status_result ? mysqli_fetch_assoc($order_status_result) : ['pending_orders' => 0, 'ready_orders' => 0, 'cancelled_orders' => 0];
+
+$pending_orders = (int)($order_status['pending_orders'] ?? 0);
+$ready_orders = (int)($order_status['ready_orders'] ?? 0);
+$cancelled_orders = (int)($order_status['cancelled_orders'] ?? 0);
 
 $orders_result = mysqli_query($conn, "
     SELECT 
         o.id AS order_id,
+        p.id AS product_id,
         p.product_name,
         p.image,
         o.unit_price,
@@ -191,6 +198,7 @@ $orders_result = mysqli_query($conn, "
                     <thead>
                         <tr class="bg-gray-200">
                             <th class="text-left p-3 border border-gray-300">Order ID</th>
+                            <th class="text-left p-3 border border-gray-300">Product ID</th>
                             <th class="text-left p-3 border border-gray-300">Product Name</th>
                             <th class="text-left p-3 border border-gray-300">Unit Price</th>
                             <th class="text-left p-3 border border-gray-300">Quantity</th>
@@ -219,6 +227,7 @@ $orders_result = mysqli_query($conn, "
                                 ?>
                                 <tr class="<?php echo $row_class; ?>">
                                     <td class="p-3 border border-gray-300"><?php echo $order['order_id']; ?></td>
+                                    <td class="p-3 border border-gray-300"><?php echo $order['product_id']; ?></td>
                                     <td class="p-3 border border-gray-300"><?php echo htmlspecialchars($order['product_name']); ?></td>
                                     <td class="p-3 border border-gray-300">Rs.<?php echo number_format($order['unit_price'], 2); ?></td>
                                     <td class="p-3 border border-gray-300 font-semibold text-center"><?php echo $order['quantity']; ?></td>
@@ -256,7 +265,7 @@ $orders_result = mysqli_query($conn, "
                             <?php } ?>
                         <?php } else { ?>
                             <tr>
-                                <td colspan="12" class="p-3 border border-gray-300 text-center text-gray-500">No orders yet.</td>
+                                <td colspan="13" class="p-3 border border-gray-300 text-center text-gray-500">No orders yet.</td>
                             </tr>
                         <?php } ?>
                     </tbody>
@@ -275,20 +284,21 @@ $orders_result = mysqli_query($conn, "
                     </div>
 
                     <div class="bg-white border border-gray-300 rounded-md shadow-sm p-4">
-                        <h2 class="text-xl font-semibold mb-3">Recent Users</h2>
-                        <?php if ($recent_users_result && mysqli_num_rows($recent_users_result) > 0) { ?>
-                            <div class="space-y-3">
-                                <?php while ($u = mysqli_fetch_assoc($recent_users_result)) { ?>
-                                    <div class="border <?php echo ($u['role'] === 'admin') ? 'border-green-400 bg-green-100' : 'border-gray-200'; ?> rounded-md p-2">
-                                        <p class="font-semibold text-sm"><?php echo htmlspecialchars($u['full_name']); ?></p>
-                                        <p class="text-xs text-gray-600"><?php echo htmlspecialchars($u['email']); ?></p>
-                                        <p class="text-xs text-gray-500 mt-1">Role: <?php echo htmlspecialchars($u['role']); ?> | Status: <?php echo htmlspecialchars($u['status']); ?></p>
-                                    </div>
-                                <?php } ?>
+                        <h2 class="text-xl font-semibold mb-3">Order Status Overview</h2>
+                        <div class="space-y-3">
+                            <div class="border border-yellow-200 bg-yellow-50 rounded-md p-3">
+                                <p class="text-sm text-gray-600">Pending Orders</p>
+                                <p class="text-2xl font-bold text-yellow-700 mt-1"><?php echo $pending_orders; ?></p>
                             </div>
-                        <?php } else { ?>
-                            <p class="text-gray-500">No users found.</p>
-                        <?php } ?>
+                            <div class="border border-green-200 bg-green-50 rounded-md p-3">
+                                <p class="text-sm text-gray-600">Ready to Send</p>
+                                <p class="text-2xl font-bold text-green-700 mt-1"><?php echo $ready_orders; ?></p>
+                            </div>
+                            <div class="border border-red-200 bg-red-50 rounded-md p-3">
+                                <p class="text-sm text-gray-600">Cancelled Orders</p>
+                                <p class="text-2xl font-bold text-red-700 mt-1"><?php echo $cancelled_orders; ?></p>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
