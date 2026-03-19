@@ -25,15 +25,7 @@ function initializeDatabase($conn) {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )");
 
-    // OTP requests for phone verification
-    mysqli_query($conn, "CREATE TABLE IF NOT EXISTS registration_otps (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        phone VARCHAR(20) NOT NULL,
-        code_hash VARCHAR(255) NOT NULL,
-        expires_at DATETIME NOT NULL,
-        attempts INT NOT NULL DEFAULT 0,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )");
+   
 
     // Products table
     mysqli_query($conn, "CREATE TABLE IF NOT EXISTS products (
@@ -44,7 +36,6 @@ function initializeDatabase($conn) {
         description TEXT,
         image VARCHAR(255),
         stock INT DEFAULT 0,
-        stock_disabled_at TIMESTAMP NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )");
 
@@ -83,10 +74,7 @@ function initializeDatabase($conn) {
         mysqli_query($conn, "ALTER TABLE products ADD COLUMN stock INT DEFAULT 0");
     }
 
-    $stock_disabled_at = mysqli_query($conn, "SHOW COLUMNS FROM products LIKE 'stock_disabled_at'");
-    if (!$stock_disabled_at || mysqli_num_rows($stock_disabled_at) === 0) {
-        mysqli_query($conn, "ALTER TABLE products ADD COLUMN stock_disabled_at TIMESTAMP NULL");
-    }
+
 
     // Add missing columns to orders table if needed
     $is_delivered = mysqli_query($conn, "SHOW COLUMNS FROM orders LIKE 'is_delivered'");
