@@ -1,26 +1,56 @@
 <?php
 require 'connection.php';
-$productId = $_GET['id'];
+session_start();
 
-$selectQuery = "SELECT id, image FROM products WHERE id = '$productId'";
-$result = mysqli_query($conn, $selectQuery);
-
-if (mysqli_num_rows($result) > 0) {
-    $row = mysqli_fetch_assoc($result);
-    $imageName = $row['image'];
-    $imagePath = 'upload/product/' . $imageName;
-
-    if (!empty($imageName) && file_exists($imagePath)) {
-        unlink($imagePath);
-    }
-
-    $deleteQuery = "DELETE FROM products WHERE id = '$productId'";
-    if (mysqli_query($conn, $deleteQuery) === TRUE) {
-        header('Location: manage_products.php');
-        exit;
-    }
-} else {
-    echo 'Product not found.';
+if (!isset($_SESSION['is_logged_in']) || $_SESSION['is_logged_in'] !== true) {
+    header('Location: login.php');
+    exit;
 }
 
-$conn->close();
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+    header('Location: user_dashboard.php');
+    exit;
+}
+
+if (!isset($_GET['id'])) {
+    header('Location: manage_products.php?delete_status=invalid');
+    exit;
+}
+
+$product_id = $_GET['id'];
+
+$check_sql = "SELECT image FROM products WHERE id = $product_id";
+$check_result = mysqli_query($conn, $check_sql);
+
+if (!$check_result) {
+    header('Location: manage_products.php?delete_status=error');
+    exit;
+}
+
+$product = mysqli_fetch_assoc($check_result);
+
+if (!$product) {
+    header('Location: manage_products.php?delete_status=notfound');
+    exit;
+}
+
+// Delete image file first, then delete row.
+if (!empty($product['image'])) {
+    $safe_image = basename($product['image']);
+    $image_path = __DIR__ . '/upload/product/' . $safe_image;
+
+    if (is_file($image_path)) {
+        @unlink($image_path);
+    }
+}
+
+$delete_sql = "DELETE FROM products WHERE id = $product_id";
+$deleted = mysqli_query($conn, $delete_sql);
+
+if (!$deleted) {
+    header('Location: manage_products.php?delete_status=error');
+    exit;
+}
+
+header('Location: manage_products.php?delete_status=success');
+exit;
