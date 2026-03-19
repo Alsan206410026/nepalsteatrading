@@ -153,6 +153,7 @@ $recent_orders = mysqli_stmt_get_result($recent_orders_stmt);
                     <div class="bg-white border border-gray-300 rounded-md shadow-sm p-4">
                         <h2 class="text-xl font-semibold mb-3">Quick Actions</h2>
                         <div class="flex flex-col gap-2">
+                            <a href="index.php" class="bg-amber-600 text-white text-center px-3 py-2 rounded-md hover:bg-amber-700">Go to Home Page</a>
                             <a href="view_products.php" class="bg-blue-600 text-white text-center px-3 py-2 rounded-md hover:bg-blue-700">Browse Products</a>
                             <a href="cart.php" class="bg-indigo-600 text-white text-center px-3 py-2 rounded-md hover:bg-indigo-700">Open Cart</a>
                             <a href="view_orders.php" class="bg-emerald-600 text-white text-center px-3 py-2 rounded-md hover:bg-emerald-700">My Orders</a>

@@ -26,6 +26,7 @@ if ($_SESSION['role'] !== 'user') {
                 <li><a href="view_products.php" class="block bg-blue-700 hover:bg-blue-600 rounded-lg p-3 transition text-white font-semibold">View Products</a></li>
                 <li><a href="view_orders.php" class="block bg-blue-700 hover:bg-blue-600 rounded-lg p-3 transition text-white font-semibold">View Orders</a></li>
                 <li><a href="cart.php" class="block bg-blue-700 hover:bg-blue-600 rounded-lg p-3 transition text-white font-semibold">Cart</a></li>
+                 <li><a href="index.php" class="block bg-amber-600 hover:bg-amber-500 rounded-lg p-3 transition text-white font-semibold">Home Page</a></li>
                 <li><a href="logout.php" class="block bg-red-600 hover:bg-red-700 rounded-lg p-3 transition text-white font-semibold">Logout</a></li>
             </ul>
         </nav>

@@ -156,9 +156,14 @@ if (isset($_POST['submit'])) {
 
              <div class="w-full flex flex-col sm:flex-row gap-2 sm:justify-between sm:items-center mt-2">
                 <input type="submit" name="submit" id="submit" value="Login" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl cursor-pointer font-semibold">
-                <a href="register.php" class="w-full sm:w-auto">
-                    <input type="button" value="Create Account" class="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-white px-5 py-2.5 rounded-xl cursor-pointer font-semibold">
-                </a>
+                <div class="w-full sm:w-auto flex flex-col sm:flex-row gap-2">
+                    <a href="register.php" class="w-full sm:w-auto">
+                        <input type="button" value="Create Account" class="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-white px-5 py-2.5 rounded-xl cursor-pointer font-semibold">
+                    </a>
+                    <a href="index.php" class="w-full sm:w-auto">
+                        <input type="button" value="Home Page" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl cursor-pointer font-semibold">
+                    </a>
+                </div>
              </div>
           </div>
           <?php if (isset($message)) { ?>

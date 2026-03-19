@@ -174,7 +174,10 @@ if (isset($_POST['confirm'])) {
                 <button type="submit" name="confirm" value="no" class="bg-gray-500 text-white px-4 py-2 rounded-md">No</button>
             </form>
         <?php } else { ?>
-            <a href="view_products.php" class="inline-block bg-blue-600 text-white px-4 py-2 rounded-md">Continue Shopping</a>
+            <div class="flex flex-wrap gap-3">
+                <a href="view_products.php" class="inline-block bg-blue-600 text-white px-4 py-2 rounded-md">Continue Shopping</a>
+                <a href="index.php" class="inline-block bg-emerald-600 text-white px-4 py-2 rounded-md">Go to Home Page</a>
+            </div>
         <?php } ?>
     </div>
 </body>
