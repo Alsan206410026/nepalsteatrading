@@ -1,7 +1,7 @@
 <?php
 require 'connection.php';
 session_start();
-if (!isset( $_SESSION['is_logged_in']) == true) {
+if (!isset($_SESSION['is_logged_in']) || $_SESSION['is_logged_in'] !== true) {
     header("Location: login.php");
     exit;
 }
@@ -14,7 +14,7 @@ if ($_SESSION['role'] !== 'admin') {
 $message = '';
 $messagetype = 'error';
 
-$result = mysqli_query($conn, "SELECT id, CONCAT(first_name, ' ', last_name) AS full_name, email, role, status FROM users");
+$admin_name = (isset($_SESSION['first_name']) ? $_SESSION['first_name'] : 'Admin') . ' ' . (isset($_SESSION['last_name']) ? $_SESSION['last_name'] : '');
 
 mysqli_query($conn, "CREATE TABLE IF NOT EXISTS orders (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -25,6 +25,23 @@ mysqli_query($conn, "CREATE TABLE IF NOT EXISTS orders (
     total_price DECIMAL(10,2) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 )");
+
+$users_count_result = mysqli_query($conn, "SELECT COUNT(*) AS c FROM users");
+$products_count_result = mysqli_query($conn, "SELECT COUNT(*) AS c FROM products");
+$orders_count_result = mysqli_query($conn, "SELECT COUNT(*) AS c FROM orders");
+$revenue_result = mysqli_query($conn, "SELECT COALESCE(SUM(total_price), 0) AS total FROM orders");
+
+$total_users = (int)mysqli_fetch_assoc($users_count_result)['c'];
+$total_products = (int)mysqli_fetch_assoc($products_count_result)['c'];
+$total_orders = (int)mysqli_fetch_assoc($orders_count_result)['c'];
+$total_revenue = (float)mysqli_fetch_assoc($revenue_result)['total'];
+
+$recent_users_result = mysqli_query($conn, "
+    SELECT id, CONCAT(first_name, ' ', last_name) AS full_name, email, role, status
+    FROM users
+    ORDER BY id DESC
+    LIMIT 5
+");
 
 $orders_result = mysqli_query($conn, "
     SELECT 
@@ -55,12 +72,40 @@ $orders_result = mysqli_query($conn, "
 </head>
 <body class="bg-gray-100 min-h-screen">
     <div class="w-full p-6 flex items-start gap-6">
-          <div class="w-1/5 h-screen bg-blue-900 p-4 rounded-md">
+        <div class="w-1/5 h-screen bg-blue-900 p-4 rounded-md">
             <?php include 'frontend/navbar_admin.php'; ?>
         </div>
-       <div class="w-4/5 mt-2">
-            <div class="mt-8 overflow-x-auto">
-                <h2 class="text-xl font-bold mb-3">Ordered Products</h2>
+        <div class="w-4/5 mt-2">
+            <h1 class="text-3xl font-bold">Admin Dashboard</h1>
+            <p class="text-gray-700 mt-1">Welcome, <?php echo htmlspecialchars(trim($admin_name)); ?>. Manage users, products, and orders from one place.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mt-6">
+                <div class="bg-white rounded-md border border-gray-300 p-4 shadow-sm">
+                    <p class="text-sm text-gray-500">Total Users</p>
+                    <p class="text-2xl font-bold mt-1"><?php echo $total_users; ?></p>
+                </div>
+                <div class="bg-white rounded-md border border-gray-300 p-4 shadow-sm">
+                    <p class="text-sm text-gray-500">Total Products</p>
+                    <p class="text-2xl font-bold mt-1"><?php echo $total_products; ?></p>
+                </div>
+                <div class="bg-white rounded-md border border-gray-300 p-4 shadow-sm">
+                    <p class="text-sm text-gray-500">Total Orders</p>
+                    <p class="text-2xl font-bold mt-1"><?php echo $total_orders; ?></p>
+                </div>
+                <div class="bg-white rounded-md border border-gray-300 p-4 shadow-sm">
+                    <p class="text-sm text-gray-500">Total Revenue</p>
+                    <p class="text-2xl font-bold mt-1">Rs.<?php echo number_format($total_revenue, 2); ?></p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 mt-6">
+                <div class="xl:col-span-2 bg-white border border-gray-300 rounded-md shadow-sm p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-xl font-bold">Ordered Products</h2>
+                        <a href="manage_products.php" class="text-blue-600 hover:underline">Manage products</a>
+                    </div>
+
+                    <div class="overflow-x-auto">
                 <table class="min-w-full bg-white border border-gray-300">
                     <thead>
                         <tr class="bg-gray-200">
@@ -97,6 +142,36 @@ $orders_result = mysqli_query($conn, "
                         <?php } ?>
                     </tbody>
                 </table>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="bg-white border border-gray-300 rounded-md shadow-sm p-4">
+                        <h2 class="text-xl font-semibold mb-3">Quick Actions</h2>
+                        <div class="flex flex-col gap-2">
+                            <a href="add_products.php" class="bg-blue-600 text-white text-center px-3 py-2 rounded-md hover:bg-blue-700">Add Product</a>
+                            <a href="manage_products.php" class="bg-indigo-600 text-white text-center px-3 py-2 rounded-md hover:bg-indigo-700">Manage Products</a>
+                            <a href="manage_users.php" class="bg-emerald-600 text-white text-center px-3 py-2 rounded-md hover:bg-emerald-700">Manage Users</a>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-gray-300 rounded-md shadow-sm p-4">
+                        <h2 class="text-xl font-semibold mb-3">Recent Users</h2>
+                        <?php if ($recent_users_result && mysqli_num_rows($recent_users_result) > 0) { ?>
+                            <div class="space-y-3">
+                                <?php while ($u = mysqli_fetch_assoc($recent_users_result)) { ?>
+                                    <div class="border border-gray-200 rounded-md p-2">
+                                        <p class="font-semibold text-sm"><?php echo htmlspecialchars($u['full_name']); ?></p>
+                                        <p class="text-xs text-gray-600"><?php echo htmlspecialchars($u['email']); ?></p>
+                                        <p class="text-xs text-gray-500 mt-1">Role: <?php echo htmlspecialchars($u['role']); ?> | Status: <?php echo htmlspecialchars($u['status']); ?></p>
+                                    </div>
+                                <?php } ?>
+                            </div>
+                        <?php } else { ?>
+                            <p class="text-gray-500">No users found.</p>
+                        <?php } ?>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
