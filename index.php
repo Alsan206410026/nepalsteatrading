@@ -30,7 +30,7 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
     <?php $header_is_home = true; include 'frontend/nepalitea_header.php'; ?>
 
     <!-- Hero Section -->
-    <section id="home" class="relative w-full min-h-screen overflow-hidden bg-cover bg-center bg-no-repeat" style="background-image: linear-gradient(120deg, rgba(6, 78, 59, 0.88), rgba(21, 128, 61, 0.72), rgba(146, 64, 14, 0.68)), radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.12), transparent 35%), radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.24), transparent 45%), url('photo/product/blacktea.jpeg');">
+    <section id="home" class="relative w-full min-h-screen overflow-hidden bg-cover bg-center bg-no-repeat" style="background-image: linear-gradient(120deg, rgba(6, 78, 59, 0.88), rgba(21, 128, 61, 0.72), rgba(146, 64, 14, 0.68)), radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.12), transparent 35%), radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.24), transparent 45%), url('photo/background/kanyam.jpg');">
         <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(255,255,255,0.18),transparent_40%),radial-gradient(circle_at_85%_30%,rgba(255,220,160,0.24),transparent_45%),radial-gradient(circle_at_50%_80%,rgba(16,185,129,0.2),transparent_45%)]"></div>
         <div class="pointer-events-none absolute -left-28 top-24 h-72 w-72 rounded-full bg-emerald-300/20 blur-3xl"></div>
         <div class="pointer-events-none absolute -right-24 bottom-10 h-80 w-80 rounded-full bg-amber-200/20 blur-3xl"></div>
