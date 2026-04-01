@@ -1,7 +1,6 @@
 <?php
 require 'connection.php';
 $role='user';
-$is_valid = true;
 if (isset($_POST['submit'])) {
     $first_name = trim($_POST['first_name']);
     $last_name = trim($_POST['last_name']);

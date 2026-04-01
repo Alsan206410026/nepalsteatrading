@@ -22,25 +22,98 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nepal's Tea Trading</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        :root {
+            --hero-display: 'Playfair Display', serif;
+            --hero-body: 'Manrope', sans-serif;
+        }
+
+        body {
+            font-family: var(--hero-body);
+        }
+
+        .hero-title {
+            font-family: var(--hero-display);
+        }
+
+        @keyframes heroFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .hero-float {
+            animation: heroFloat 5s ease-in-out infinite;
+        }
+    </style>
 </head>
 
 <body class="bg-white text-gray-900">
     <?php $header_is_home = true; include 'frontend/nepalitea_header.php'; ?>
 
     <!-- Hero Section -->
-    <section id="home" class="relative w-full min-h-screen overflow-hidden bg-cover bg-center bg-no-repeat" style="background-image: linear-gradient(120deg, rgba(6, 78, 59, 0.88), rgba(21, 128, 61, 0.72), rgba(146, 64, 14, 0.68)), radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.12), transparent 35%), radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.24), transparent 45%), url('photo/background/kanyam.jpg');">
-        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(255,255,255,0.18),transparent_40%),radial-gradient(circle_at_85%_30%,rgba(255,220,160,0.24),transparent_45%),radial-gradient(circle_at_50%_80%,rgba(16,185,129,0.2),transparent_45%)]"></div>
-        <div class="pointer-events-none absolute -left-28 top-24 h-72 w-72 rounded-full bg-emerald-300/20 blur-3xl"></div>
-        <div class="pointer-events-none absolute -right-24 bottom-10 h-80 w-80 rounded-full bg-amber-200/20 blur-3xl"></div>
+    <section id="home" class="relative isolate w-full min-h-screen overflow-hidden bg-cover bg-center bg-no-repeat" style="background-image: linear-gradient(114deg, rgba(5, 46, 22, 0.88) 0%, rgba(6, 78, 59, 0.79) 42%, rgba(120, 53, 15, 0.72) 100%), url('photo/background/kanyam.jpg');">
+        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_16%_18%,rgba(255,239,213,0.28),transparent_40%),radial-gradient(circle_at_84%_22%,rgba(110,231,183,0.22),transparent_42%),radial-gradient(circle_at_42%_85%,rgba(252,211,77,0.18),transparent_46%)]"></div>
+        <div class="pointer-events-none absolute -left-20 top-20 h-72 w-72 rounded-full bg-emerald-100/20 blur-3xl"></div>
+        <div class="pointer-events-none absolute -right-20 bottom-12 h-72 w-72 rounded-full bg-amber-100/25 blur-3xl"></div>
 
-        <!-- Hero Content -->
-        <main class="relative z-20 flex items-center justify-center min-h-[calc(100vh-120px)] px-4 py-10">
-            <div class="text-center max-w-3xl rounded-2xl border border-white/30 bg-black/45 backdrop-blur-sm px-6 py-8 md:px-10 md:py-12 shadow-2xl">
-                <h1 class="text-4xl md:text-6xl font-bold text-white mb-4 drop-shadow-lg animate-bounce">Welcome to Nepal's Tea Trading</h1>
-                <p class="text-lg md:text-xl text-white/95 mb-8 drop-shadow-md">From the heart of Ilam to your cup - authentic, herbal, and handcrafted teas and more.</p>
-                <a href="#products" class="inline-block px-8 py-3 bg-amber-300 text-emerald-900 rounded-lg hover:bg-amber-200 transition font-semibold shadow-lg hover:shadow-xl">Explore Products</a>
+        <main class="relative z-20 mx-auto flex min-h-[calc(100vh-88px)] w-full max-w-7xl items-center px-4 py-10 sm:px-6 lg:px-10 lg:py-16">
+            <div class="grid w-full items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
+                <div class="text-white">
+                    <span class="inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/10 px-4 py-2 text-sm font-semibold tracking-wide backdrop-blur-sm">
+                        <span class="inline-block h-2 w-2 rounded-full bg-amber-300"></span>
+                        Premium tea directly from Nepalese farms
+                    </span>
+
+                    <h1 class="hero-title mt-6 text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl xl:text-7xl">
+                        Brew Calm.
+                        <span class="block text-amber-200">Taste The Himalayan Leaf.</span>
+                    </h1>
+
+                    <p class="mt-6 max-w-2xl text-base text-white/90 sm:text-lg lg:text-xl">
+                        Handpicked from Ilam and curated for pure aroma, deep flavor, and everyday wellness. Start with signature classics or explore rare seasonal picks.
+                    </p>
+
+                    <div class="mt-8 flex flex-wrap items-center gap-3">
+                        <a href="#products" class="inline-flex items-center rounded-xl bg-amber-300 px-6 py-3 text-sm font-extrabold text-emerald-950 shadow-lg transition hover:bg-amber-200 sm:text-base">
+                            Shop Featured Teas
+                        </a>
+                        <a href="#aboutpage" class="inline-flex items-center rounded-xl border border-white/45 bg-white/10 px-6 py-3 text-sm font-bold text-white backdrop-blur-sm transition hover:bg-white/20 sm:text-base">
+                            Our Story
+                        </a>
+                    </div>
+
+                    <div class="mt-8 grid max-w-xl grid-cols-1 gap-3 text-sm text-white/90 sm:grid-cols-3 sm:text-base">
+                        <div class="rounded-xl border border-white/25 bg-black/20 px-4 py-3 backdrop-blur-sm">
+                            <p class="text-2xl font-extrabold text-amber-200">100%</p>
+                            <p>Natural Leaf</p>
+                        </div>
+                        <div class="rounded-xl border border-white/25 bg-black/20 px-4 py-3 backdrop-blur-sm">
+                            <p class="text-2xl font-extrabold text-amber-200">Ilam</p>
+                            <p>Tea Origin</p>
+                        </div>
+                        <div class="rounded-xl border border-white/25 bg-black/20 px-4 py-3 backdrop-blur-sm">
+                            <p class="text-2xl font-extrabold text-amber-200">Fresh</p>
+                            <p>Farm Supply</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hero-float relative mx-auto w-full max-w-md lg:max-w-none">
+                    <div class="rounded-3xl border border-white/30 bg-white/10 p-4 shadow-2xl backdrop-blur-md sm:p-5">
+                        <img src="photo/product/blacktea.jpeg" alt="Fresh Nepal tea" class="h-64 w-full rounded-2xl object-cover sm:h-72 lg:h-80">
+                        <div class="mt-4 rounded-2xl border border-white/25 bg-black/25 p-4 text-white">
+                            <p class="text-xs font-bold uppercase tracking-[0.18em] text-amber-200">Today’s Pick</p>
+                            <h3 class="hero-title mt-1 text-2xl font-bold">Highland Black Tea</h3>
+                            <p class="mt-2 text-sm text-white/85">Bold aroma, smooth finish, and perfect for both milk tea and clean brew.</p>
+                            <a href="#products" class="mt-4 inline-block text-sm font-extrabold text-amber-200 hover:text-amber-100">See in product gallery →</a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </main>
     </section>

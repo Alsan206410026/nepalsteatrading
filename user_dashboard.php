@@ -99,7 +99,7 @@ $recent_orders = mysqli_query($conn, "
         <div class="mt-4 pt-3 border-t border-blue-700 lg:hidden">
             <button id="closeSidebar" type="button" class="w-full bg-white text-blue-900 font-semibold text-center px-3 py-1 rounded-md">Close</button>
         </div>
-        <div class="mt-2 pt-3 border-t border-blue-700">
+        <div class="mt-2 pt-3 border-t border-blue-700 lg:hidden">
             <button id="mobileSettingsBtn" type="button" class="w-full bg-white text-blue-900 font-semibold text-center px-3 py-2 rounded-md">⚙ Settings</button>
         </div>
     </div>
