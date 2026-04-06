@@ -1,6 +1,8 @@
 <?php
 require 'connection.php';
 session_start();
+require_once 'auth_status_guard.php';
+enforceActiveSession($conn);
 
 if (!isset($_SESSION['is_logged_in']) || $_SESSION['is_logged_in'] !== true) {
 	header("Location: login.php");

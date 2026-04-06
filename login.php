@@ -2,6 +2,11 @@
 require 'connection.php';
 session_start();
 
+if (isset($_GET['account']) && $_GET['account'] === 'inactive') {
+    $message = "Your account is inactive. Please contact the administrator.";
+    $messagetype = "error";
+}
+
 if (isset($_POST['submit'])) {
     $email = trim($_POST['email']);
     $password = trim($_POST['password']);
@@ -17,35 +22,25 @@ if (isset($_POST['submit'])) {
             $user = mysqli_fetch_assoc($result);
 
             if (password_verify($password, $user['password'])) {
-                $_SESSION['user_id'] = $user['id'];
-                $_SESSION['email'] = $user['email'];
-                $_SESSION['first_name'] = $user['first_name'];
-                $_SESSION['last_name'] = $user['last_name'];
-                $_SESSION['role'] = $user['role'];
-                $_SESSION['status'] = $user['status'];
-                $_SESSION['is_logged_in'] = true;
-                if ($_SESSION['role'] === 'admin') {
-                    if ($_SESSION['status'] === '1') {
+                if ((string)$user['status'] !== '1') {
+                    $message = "Your account is inactive. Please contact the administrator.";
+                    $messagetype = "error";
+                } else {
+                    $_SESSION['user_id'] = $user['id'];
+                    $_SESSION['email'] = $user['email'];
+                    $_SESSION['first_name'] = $user['first_name'];
+                    $_SESSION['last_name'] = $user['last_name'];
+                    $_SESSION['role'] = $user['role'];
+                    $_SESSION['status'] = (string)$user['status'];
+                    $_SESSION['is_logged_in'] = true;
+
+                    if ($_SESSION['role'] === 'admin') {
                         header("Location: admin_dashboard.php");
                         exit();
-                    } elseif ($_SESSION['status'] === '0') {
-                        $message = "Your account is inactive. Please contact the administrator.";
-                        $messagetype = "error";
-                    } else {
-                        $message = "Your account is blocked. Please contact the administrator.";
-                        $messagetype = "error";
                     }
-                } else {
-                    if ($_SESSION['status'] === '1') {
-                        header("Location: user_dashboard.php");
-                        exit();
-                    } elseif ($_SESSION['status'] === '0') {
-                        $message = "Your account is inactive. Please contact the administrator.";
-                        $messagetype = "error";
-                    } else {
-                        $message = "Your account is blocked. Please contact the administrator.";
-                        $messagetype = "error";
-                    }
+
+                    header("Location: user_dashboard.php");
+                    exit();
                 }
             } else {
                 $message = "Incorrect password.";

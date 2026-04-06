@@ -3,6 +3,8 @@
 <?php
 require 'connection.php';
 session_start();
+require_once 'auth_status_guard.php';
+enforceActiveSession($conn);
 $message = '';
 $error_message = '';
 
