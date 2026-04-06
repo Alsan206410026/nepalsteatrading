@@ -25,7 +25,7 @@ $contact_href = $header_is_home ? '#contactpage' : 'index.php#contactpage';
     </nav>
 
     <div class="flex items-center gap-3 lg:gap-4">
-        <button class="text-xl" onclick="toggleDarkMode()">🌙</button>
+        <!-- <button class="text-xl" onclick="toggleDarkMode()">🌙</button> -->
         <form class="hidden lg:flex" role="search" action="product_search.php" method="GET">
             <input type="text" name="search" placeholder="🔍 Search products..." autocomplete="off"
                 class="px-3 py-2 rounded-lg border border-emerald-300 border-b-2 border-b-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500">
