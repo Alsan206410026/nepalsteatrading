@@ -8,6 +8,7 @@ if (isset($_POST['submit'])) {
     $password = trim($_POST['password']);
     $phone = trim($_POST['phone']);
     $address = trim($_POST['address']);
+    $is_valid = true;
 
     if (empty($first_name) || empty($last_name) || empty($email) || empty($password) || empty($phone) || empty($address)) {
         $message = "All fields are required.";
