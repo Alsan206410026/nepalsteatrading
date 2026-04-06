@@ -115,7 +115,7 @@ $todayPick = $dailyTeaPicks[$todayPickIndex];
                             <p>Natural Leaf</p>
                         </div>
                         <div class="rounded-xl border border-white/25 bg-black/20 px-4 py-3 backdrop-blur-sm">
-                            <p class="text-2xl font-extrabold text-amber-200">Panitar</p>
+                            <p class="text-2xl font-extrabold text-amber-200">Ilam</p>
                             <p>Tea Origin</p>
                         </div>
                         <div class="rounded-xl border border-white/25 bg-black/20 px-4 py-3 backdrop-blur-sm">
@@ -132,7 +132,7 @@ $todayPick = $dailyTeaPicks[$todayPickIndex];
                             <p class="text-xs font-bold uppercase tracking-[0.18em] text-amber-200">Today’s Pick</p>
                             <h3 class="hero-title mt-1 text-2xl font-bold"><?php echo htmlspecialchars($todayPick['title']); ?></h3>
                             <p class="mt-2 text-sm text-white/85"><?php echo htmlspecialchars($todayPick['desc']); ?></p>
-                            <p class="mt-2 text-xs font-semibold uppercase tracking-[0.14em] text-amber-100/90">Panitar tea gardens</p>
+                     
                         </div>
                     </div>
                 </div>
