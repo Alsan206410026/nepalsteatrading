@@ -14,6 +14,18 @@ function encodeProductToken($product_id, $user_id) {
 $sql = "SELECT id, image, product_name, price, price_unit, custom_unit, stock FROM products ORDER BY id ASC";
 $result = mysqli_query($conn, $sql);
 $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
+
+$dailyTeaPicks = [
+    ['title' => 'Highland Black Tea', 'desc' => 'Bold aroma and smooth finish for a strong classic cup.'],
+    ['title' => 'Mountain Green Tea', 'desc' => 'Light, fresh taste with a clean and calming profile.'],
+    ['title' => 'Chamomile Tea', 'desc' => 'Soft floral notes for a gentle and relaxing tea time.'],
+    ['title' => 'Oolong Tea', 'desc' => 'Balanced character with layered aroma and mellow depth.'],
+    ['title' => 'White Tea', 'desc' => 'Delicate flavor and subtle sweetness from tender leaves.'],
+    ['title' => 'Golden Tea', 'desc' => 'Bright cup with warm body and uplifting weekend flavor.'],
+    ['title' => 'Orthodox Tea', 'desc' => 'Handcrafted style with rich fragrance and true tea character.'],
+];
+$todayPickIndex = (int)date('z') % count($dailyTeaPicks);
+$todayPick = $dailyTeaPicks[$todayPickIndex];
 ?>
 
 <!DOCTYPE html>
@@ -49,6 +61,16 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
         .hero-float {
             animation: heroFloat 5s ease-in-out infinite;
         }
+
+        .hero-home {
+            background-image: linear-gradient(114deg, rgba(5, 46, 22, 0.88) 0%, rgba(6, 78, 59, 0.79) 42%, rgba(120, 53, 15, 0.72) 100%), url('photo/background/teagarden.jpg');
+        }
+
+        @media (max-width: 768px) {
+            .hero-home {
+                background-image: linear-gradient(114deg, rgba(5, 46, 22, 0.88) 0%, rgba(6, 78, 59, 0.79) 42%, rgba(120, 53, 15, 0.72) 100%), url('photo/background/mobilepanitar.jpg');
+            }
+        }
     </style>
 </head>
 
@@ -56,7 +78,7 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
     <?php $header_is_home = true; include 'frontend/nepalitea_header.php'; ?>
 
     <!-- Hero Section -->
-    <section id="home" class="relative isolate w-full min-h-screen overflow-hidden bg-cover bg-center bg-no-repeat" style="background-image: linear-gradient(114deg, rgba(5, 46, 22, 0.88) 0%, rgba(6, 78, 59, 0.79) 42%, rgba(120, 53, 15, 0.72) 100%), url('photo/background/kanyam.jpg');">
+    <section id="home" class="hero-home relative isolate w-full min-h-screen overflow-hidden bg-cover bg-center bg-no-repeat">
         <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_16%_18%,rgba(255,239,213,0.28),transparent_40%),radial-gradient(circle_at_84%_22%,rgba(110,231,183,0.22),transparent_42%),radial-gradient(circle_at_42%_85%,rgba(252,211,77,0.18),transparent_46%)]"></div>
         <div class="pointer-events-none absolute -left-20 top-20 h-72 w-72 rounded-full bg-emerald-100/20 blur-3xl"></div>
         <div class="pointer-events-none absolute -right-20 bottom-12 h-72 w-72 rounded-full bg-amber-100/25 blur-3xl"></div>
@@ -93,7 +115,7 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
                             <p>Natural Leaf</p>
                         </div>
                         <div class="rounded-xl border border-white/25 bg-black/20 px-4 py-3 backdrop-blur-sm">
-                            <p class="text-2xl font-extrabold text-amber-200">Ilam</p>
+                            <p class="text-2xl font-extrabold text-amber-200">Panitar</p>
                             <p>Tea Origin</p>
                         </div>
                         <div class="rounded-xl border border-white/25 bg-black/20 px-4 py-3 backdrop-blur-sm">
@@ -105,12 +127,12 @@ $products = mysqli_fetch_all($result, MYSQLI_ASSOC);
 
                 <div class="hero-float relative mx-auto w-full max-w-md lg:max-w-none">
                     <div class="rounded-3xl border border-white/30 bg-white/10 p-4 shadow-2xl backdrop-blur-md sm:p-5">
-                        <img src="photo/product/blacktea.jpeg" alt="Fresh Nepal tea" class="h-64 w-full rounded-2xl object-cover sm:h-72 lg:h-80">
+                        <img src="photo/background/mobilepanitar.jpg" alt="Panitar Tea Garden" class="w-full h-auto rounded-2xl object-contain">
                         <div class="mt-4 rounded-2xl border border-white/25 bg-black/25 p-4 text-white">
                             <p class="text-xs font-bold uppercase tracking-[0.18em] text-amber-200">Today’s Pick</p>
-                            <h3 class="hero-title mt-1 text-2xl font-bold">Highland Black Tea</h3>
-                            <p class="mt-2 text-sm text-white/85">Bold aroma, smooth finish, and perfect for both milk tea and clean brew.</p>
-                            <a href="#products" class="mt-4 inline-block text-sm font-extrabold text-amber-200 hover:text-amber-100">See in product gallery →</a>
+                            <h3 class="hero-title mt-1 text-2xl font-bold"><?php echo htmlspecialchars($todayPick['title']); ?></h3>
+                            <p class="mt-2 text-sm text-white/85"><?php echo htmlspecialchars($todayPick['desc']); ?></p>
+                            <p class="mt-2 text-xs font-semibold uppercase tracking-[0.14em] text-amber-100/90">Panitar tea gardens</p>
                         </div>
                     </div>
                 </div>
