@@ -3,7 +3,10 @@ require 'connection.php';
 session_start();
 require_once 'auth_status_guard.php';
 enforceActiveSession($conn);
-if (!isset( $_SESSION['is_logged_in']) == true) {
+$message = '';
+$messagetype = '';
+
+if (!isset($_SESSION['is_logged_in']) || $_SESSION['is_logged_in'] !== true) {
     header("Location: login.php");
     exit;
 }
@@ -13,14 +16,20 @@ if ($_SESSION['role'] !== 'admin') {
     exit;
 }
 
-if (!isset($_GET['id'])) {
+if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
     header("Location: manage_products.php");
     exit;
 }
 
-$product_id = $_GET['id'];
+$product_id = (int)$_GET['id'];
 $result = mysqli_query($conn, "SELECT * FROM products WHERE id = $product_id");
 $product = mysqli_fetch_assoc($result);
+
+if (!$product) {
+    header("Location: manage_products.php");
+    exit;
+}
+
 $oldimage = $product['image'];
 $newimage = $oldimage;
 $selected_price_unit = trim($product['price_unit'] ?? '');
@@ -176,7 +185,6 @@ if(isset($_POST['edit_product'])){
                 </form>
             </div>
         </div>
-    </div>
 <script>
 (function () {
     const menuToggle = document.getElementById('menuToggle');
@@ -212,31 +220,19 @@ if(isset($_POST['edit_product'])){
     });
 })();
 
-(function () {
-    const name = document.getElementById('name');
-    const slugName = document.getElementById('slugname');
+let name = document.getElementById('name');
+let slug = document.getElementById('slugname');
 
-    if (!name || !slugName) return;
-
-    const makeSlug = (value) => {
-        return value
+if (name && slug) {
+    name.addEventListener('input', function () {
+        let result = name.value
             .toLowerCase()
             .trim()
-            .replace(/[^a-z0-9\s-]/g, '')
-            .replace(/\s+/g, '-')
-            .replace(/-+/g, '-');
-    };
+            .replace(/\s+/g, '-');
 
-    name.addEventListener('input', () => {
-        const slug = makeSlug(name.value);
-
-        if (slugName.tagName === 'INPUT' || slugName.tagName === 'TEXTAREA') {
-            slugName.value = slug;
-        } else {
-            slugName.innerText = slug;
-        }
+        slug.value = result;
     });
-})();
+}
 </script>
 </body>
 </html>

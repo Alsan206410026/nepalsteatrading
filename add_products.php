@@ -147,7 +147,6 @@ if(isset($_POST['add_product'])){
                 </form>
             </div>
         </div>
-    </div>
 <script>
 (function () {
     const menuToggle = document.getElementById('menuToggle');
@@ -183,31 +182,19 @@ if(isset($_POST['add_product'])){
     });
 })();
 
-(function () {
-    const name = document.getElementById('name');
-    const slugName = document.getElementById('slugname');
+let name = document.getElementById('name');
+let slug = document.getElementById('slugname');
 
-    if (!name || !slugName) return;
-
-    const makeSlug = (value) => {
-        return value
+if (name && slug) {
+    name.addEventListener('input', function () {
+        let result = name.value
             .toLowerCase()
             .trim()
-            .replace(/[^a-z0-9\s-]/g, '')
-            .replace(/\s+/g, '-')
-            .replace(/-+/g, '-');
-    };
+            .replace(/\s+/g, '-');
 
-    name.addEventListener('input', () => {
-        const slug = makeSlug(name.value);
-
-        if (slugName.tagName === 'INPUT' || slugName.tagName === 'TEXTAREA') {
-            slugName.value = slug;
-        } else {
-            slugName.innerText = slug;
-        }
+        slug.value = result;
     });
-})();
+}
 </script>
 </body>
 </html>
