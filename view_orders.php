@@ -28,50 +28,6 @@ function encodeOrderToken($order_id, $user_id) {
 
 $display_user_code = makeFakeId('UC', $user_id);
 
-mysqli_query($conn, "CREATE TABLE IF NOT EXISTS orders (
-	id INT AUTO_INCREMENT PRIMARY KEY,
-	user_id INT NOT NULL,
-	product_id INT NOT NULL,
-	quantity INT NOT NULL DEFAULT 1,
-	unit_price DECIMAL(10,2) NOT NULL,
-	total_price DECIMAL(10,2) NOT NULL,
-	is_delivered TINYINT(1) NOT NULL DEFAULT 0,
-	cancel_reason VARCHAR(255),
-	deleted_by_admin TINYINT(1) DEFAULT 0,
-	deleted_by_user TINYINT(1) DEFAULT 0,
-	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-)");
-
-$delivery_column_check = mysqli_query($conn, "SHOW COLUMNS FROM orders LIKE 'is_delivered'");
-if ($delivery_column_check && mysqli_num_rows($delivery_column_check) === 0) {
-	mysqli_query($conn, "ALTER TABLE orders ADD COLUMN is_delivered TINYINT(1) NOT NULL DEFAULT 0");
-}
-
-$cancel_reason_check = mysqli_query($conn, "SHOW COLUMNS FROM orders LIKE 'cancel_reason'");
-if ($cancel_reason_check && mysqli_num_rows($cancel_reason_check) === 0) {
-	mysqli_query($conn, "ALTER TABLE orders ADD COLUMN cancel_reason VARCHAR(255)");
-}
-
-$deleted_by_admin_check = mysqli_query($conn, "SHOW COLUMNS FROM orders LIKE 'deleted_by_admin'");
-if ($deleted_by_admin_check && mysqli_num_rows($deleted_by_admin_check) === 0) {
-	mysqli_query($conn, "ALTER TABLE orders ADD COLUMN deleted_by_admin TINYINT(1) DEFAULT 0");
-}
-
-$deleted_by_user_check = mysqli_query($conn, "SHOW COLUMNS FROM orders LIKE 'deleted_by_user'");
-if ($deleted_by_user_check && mysqli_num_rows($deleted_by_user_check) === 0) {
-	mysqli_query($conn, "ALTER TABLE orders ADD COLUMN deleted_by_user TINYINT(1) DEFAULT 0");
-}
-
-mysqli_query($conn, "CREATE TABLE IF NOT EXISTS order_notifications (
-	id INT AUTO_INCREMENT PRIMARY KEY,
-	user_id INT NOT NULL,
-	order_id INT NOT NULL,
-	message VARCHAR(255) NOT NULL,
-	is_read TINYINT(1) NOT NULL DEFAULT 0,
-	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-	UNIQUE KEY unique_user_order (user_id, order_id)
-)");
-
 if (isset($_GET['read_notification'])) {
 	$notification_id = (int)$_GET['read_notification'];
 	if ($notification_id > 0) {
