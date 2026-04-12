@@ -142,13 +142,13 @@ if(isset($_POST['edit_product'])){
              <div class="mt-6 overflow-x-auto">
              <form  method="POST" enctype="multipart/form-data" class="bg-white p-6 border border-gray-300 rounded-md shadow-md">
                     <div class="mb-4">
-                        <label for="product_name" class="block text-gray-700 font-bold mb-2">Product Name:</label>
-                        <input type="text" id="product_name" name="product_name" class="w-full px-3 py-2 border border-gray-300 rounded-md" value="<?php echo htmlspecialchars($product['product_name']); ?>" required>
+                        <label for="name" class="block text-gray-700 font-bold mb-2">Product Name:</label>
+                        <input type="text" id="name" name="product_name" class="w-full px-3 py-2 border border-gray-300 rounded-md" value="<?php echo htmlspecialchars($product['product_name']); ?>" required>
                     </div>  
 
                     <div class="mb-4">
-                        <label for="product_slug" class="block text-gray-700 font-bold mb-2">Product Slug:</label>
-                        <input type="text" id="product_slug" name="product_slug" class="w-full px-3 py-2 border border-gray-300 rounded-md" value="<?php echo htmlspecialchars($product['slug']); ?>" required>
+                        <label for="slugname" class="block text-gray-700 font-bold mb-2">Product Slug:</label>
+                        <input type="text" id="slugname" name="product_slug" class="w-full px-3 py-2 border border-gray-300 rounded-md" value="<?php echo htmlspecialchars($product['slug']); ?>" required>
                     </div>  
 
                     <div class="mb-4">
@@ -209,6 +209,32 @@ if(isset($_POST['edit_product'])){
                 closeMenu();
             }
         });
+    });
+})();
+
+(function () {
+    const name = document.getElementById('name');
+    const slugName = document.getElementById('slugname');
+
+    if (!name || !slugName) return;
+
+    const makeSlug = (value) => {
+        return value
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9\s-]/g, '')
+            .replace(/\s+/g, '-')
+            .replace(/-+/g, '-');
+    };
+
+    name.addEventListener('input', () => {
+        const slug = makeSlug(name.value);
+
+        if (slugName.tagName === 'INPUT' || slugName.tagName === 'TEXTAREA') {
+            slugName.value = slug;
+        } else {
+            slugName.innerText = slug;
+        }
     });
 })();
 </script>
